@@ -20,7 +20,7 @@ export const BRANDS = ["SAMSUNG", "XIAOMI", "HONOR", "POCO", "APPLE", "NOUTBUK",
 export const BRAND_LABEL = { SAMSUNG: "Samsung", XIAOMI: "Xiaomi", HONOR: "Honor", POCO: "Poco", APPLE: "Apple", NOUTBUK: "Noutbuk", PLANSHET: "Planshet" };
 
 /* Holat: data[brand] = [[model, narx, usd, ...qo'shimcha], ...] — eski sayt formati saqlanadi */
-export const state = { data: emptyData(), kurs: 12300, k6: 1.35, k12: 1.55, ts: 0, loaded: false, raw: null };
+export const state = { data: emptyData(), kurs: 12300, k6: 1.35, k12: 1.55, ts: 0, loaded: false, raw: null, design: "ny" };
 
 function emptyData() { const d = {}; BRANDS.forEach(b => d[b] = []); return d; }
 
@@ -63,6 +63,7 @@ export function applyPayload(d) {
   if (Number(o.k6) > 0) state.k6 = Number(o.k6);
   if (Number(o.k12) > 0) state.k12 = Number(o.k12);
   state.ts = Number(d.ts) || 0;
+  if (d.design) state.design = d.design === "classic" ? "classic" : "ny";
   state.loaded = true;
 }
 
@@ -90,7 +91,7 @@ export function loadCache(maxAgeMs = 12 * 3600e3) {
   return false;
 }
 function saveCache(d) {
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ payload: d.payload, ts: d.ts, at: Date.now() })); } catch (e) { }
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ payload: d.payload, ts: d.ts, design: d.design, at: Date.now() })); } catch (e) { }
 }
 
 /* Narxlarni yengil REST so'rovi bilan olish (~3 KB). O'zgargan bo'lsa true qaytaradi. */
@@ -111,7 +112,7 @@ async function getRaw() {
 
 export async function fetchPrices() {
   const d = await getRaw();
-  const changed = d.ts !== state.ts || !state.loaded;
+  const changed = d.ts !== state.ts || !state.loaded || (d.design && d.design !== state.design);
   applyPayload(d);
   saveCache(d);
   return changed;

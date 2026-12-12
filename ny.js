@@ -1,6 +1,6 @@
 // Yangi yil dizayni (eski saytdagi ny-design.js — o'zgarishsiz ko'chirildi).
 // Fon: /ny-bg.png. Natija 2x (2600 px) — Telegram'da ham tiniq.
-import { state, BRANDS, fmt, m6, m12, el, toast } from "/common.js?v=20261212d";
+import { state, BRANDS, fmt, m6, m12, el, toast } from "/common.js?v=20261212e";
 
 /* ================= YANGI YIL DIZAYNI (narx rasmi) =================
    Fon: ny-bg.png (dizayndan matnlari o'chirilgan toza nusxa, 1300x924).
@@ -198,7 +198,7 @@ export { nyRenderBrand, nySave };
 // jpeg = true: Telegram uchun (PNG'dan 5-6 barobar yengil, tiniqligi bir xil — Telegram baribir JPEG qiladi)
 export async function nyRenderBrands(brands, jpeg) {
   const out = [];
-  for (const b of brands) out.push(...await nyRenderBrand(b, jpeg));
+  for (const b of brands) out.push(...await renderBrand(b, jpeg));
   return out;
 }
 
@@ -206,9 +206,9 @@ export async function nyRenderBrands(brands, jpeg) {
 export async function nyDownload(brands) {
   try {
     let n = 0;
-    for (const b of brands) for (const im of await nyRenderBrand(b)) { nySave(im); n++; await new Promise(r => setTimeout(r, 400)); }
+    for (const b of brands) for (const im of await renderBrand(b)) { nySave(im); n++; await new Promise(r => setTimeout(r, 400)); }
     toast(n ? "✓ " + n + " ta PNG saqlandi!" : "⚠ Ro'yxat bo'sh");
-  } catch (e) { console.error(e); toast("✕ Yangi yil dizayni: " + (e.message || "xatolik")); }
+  } catch (e) { console.error(e); toast("✕ Rasm: " + (e.message || "xatolik")); }
 }
 
 /* ---- saytdagi "Yangi yil narxlari" bo'limi (eski saytdagidek) ---- */
@@ -221,7 +221,7 @@ export function nyGalInit(beforeEl) {
   const msg = el("div", { class: "nyg-msg", id: "nygMsg" }, "⏳ Tayyorlanmoqda...");
   const toggle = el("button", { type: "button", class: "b-ghost", id: "nygToggle", onclick: () => setClosed(!box.classList.contains("closed")) }, "Yashirish");
   const box = el("div", { id: "nyGallery" },
-    el("div", { class: "nyg-head" }, "🎄 Yangi yil narxlari ", el("span", { class: "sp" }),
+    el("div", { class: "nyg-head" }, el("span", { id: "nygTitle" }, galTitle()), el("span", { class: "sp" }),
       el("button", { type: "button", class: "b-gold", onclick: () => nyDownload(BRANDS) }, "⬇ Hammasini yuklab olish"),
       toggle),
     msg, list);
@@ -245,7 +245,8 @@ export async function nyGalRefresh() {
   const list = document.getElementById("nygList"), msg = document.getElementById("nygMsg");
   try {
     const items = [];
-    for (const b of BRANDS) items.push(...await nyRenderBrand(b));
+    for (const b of BRANDS) items.push(...await renderBrand(b));
+    setGalTitle();
     galUrls.forEach(u => URL.revokeObjectURL(u)); galUrls = [];
     list.replaceChildren(...items.map(im => {
       const u = URL.createObjectURL(im.blob); galUrls.push(u);
@@ -260,3 +261,89 @@ export async function nyGalRefresh() {
   galBusy = false;
   if (galAgain) { galAgain = false; nyGalRefresh(); }
 }
+
+
+/* ================= ODDIY DIZAYN (eski saytdagi rasm: oldingi saytda.webp) =================
+   Balandlik modellar soniga qarab — pastda bo'sh joy qolmaydi. Natija ~2600 px kenglikda. */
+const CL = { W: 1568, S: 2600 / 1568, HEAD: 160, LINE: 6, TH: 68, BR: 68, ROW: 72, FOOT: 78 };
+let clLogo = null;
+function clLoadLogo() {
+  if (clLogo) return Promise.resolve(clLogo);
+  return fetch("/logo.png").then(r => r.blob())
+    .then(b => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); }))
+    .then(src => new Promise(res => { const i = new Image(); i.onload = () => { clLogo = i; res(i); }; i.onerror = () => res(null); i.src = src; }));
+}
+function clText(x, t, px, y, align, ls) {
+  x.save(); if ("letterSpacing" in x) x.letterSpacing = (ls || 0) + "px";
+  x.textAlign = align || "left"; x.fillText(t, px, y); x.restore();
+}
+function clFit(x, t, weight, size, maxW) {
+  let f = size; x.font = weight + " " + f + "px Inter, 'Segoe UI', Arial, sans-serif";
+  while (x.measureText(t).width > maxW && f > 13) { f -= 0.5; x.font = weight + " " + f + "px Inter, 'Segoe UI', Arial, sans-serif"; }
+}
+function clGrad(x, y0, y1) {
+  const g = x.createLinearGradient(0, 0, CL.W, 0);
+  g.addColorStop(0, "#0b3b30"); g.addColorStop(.45, "#0f5e4c"); g.addColorStop(1, "#1e3a8a");
+  x.fillStyle = g; x.fillRect(0, y0, CL.W, y1 - y0);
+}
+async function clRenderBrand(brand, jpeg) {
+  const noUsd = (brand === "NOUTBUK" || brand === "PLANSHET");
+  const rows = state.data[brand].filter(r => (+r[1] || 0) >= 10000);
+  if (!rows.length) return [];
+  const logo = await clLoadLogo();
+  try { await Promise.all(["500", "600", "700", "800"].map(w => document.fonts.load(w + " 20px Inter"))); } catch (e) { }
+  const yTh = CL.HEAD + CL.LINE, yBr = yTh + CL.TH, yRows = yBr + CL.BR, yFoot = yRows + rows.length * CL.ROW, H = yFoot + CL.FOOT;
+  const cv = document.createElement("canvas"); cv.width = Math.round(CL.W * CL.S); cv.height = Math.round(H * CL.S);
+  const x = cv.getContext("2d"); x.scale(CL.S, CL.S); x.textBaseline = "middle";
+  // sarlavha
+  let g = x.createLinearGradient(0, 0, CL.W, 0);
+  g.addColorStop(0, "#f8fbff"); g.addColorStop(.4, "#e3eefc"); g.addColorStop(.75, "#efe6fb"); g.addColorStop(1, "#fcefe4");
+  x.fillStyle = g; x.fillRect(0, 0, CL.W, CL.HEAD);
+  if (logo) { const h = 86, w = h * logo.naturalWidth / logo.naturalHeight; x.drawImage(logo, 40, 37, w, h); }
+  const dateStr = nyDate();
+  x.fillStyle = "#d97706"; x.beginPath(); x.roundRect(1306, 41, 215, 48, 24); x.fill();
+  x.fillStyle = "#fff"; x.font = "800 27px Inter, Arial, sans-serif"; clText(x, dateStr, 1413.5, 66, "center", 1.5);
+  x.fillStyle = "#64748b"; x.font = "600 19px Inter, Arial, sans-serif"; clText(x, "QARSHI · 1 YIL KAFOLAT", 1519, 112, "right", 4);
+  g = x.createLinearGradient(0, 0, CL.W, 0);
+  g.addColorStop(0, "#6366f1"); g.addColorStop(.35, "#14b8a6"); g.addColorStop(.7, "#a78bfa"); g.addColorStop(1, "#f59e0b");
+  x.fillStyle = g; x.fillRect(0, CL.HEAD, CL.W, CL.LINE);
+  // ustun nomlari
+  clGrad(x, yTh, yBr);
+  const thY = yTh + CL.TH / 2; x.font = "800 18px Inter, Arial, sans-serif";
+  x.fillStyle = "#ffffff"; clText(x, "MODEL", 38, thY, "left", 3);
+  x.fillStyle = "#facc15"; clText(x, "NAQT NARXI", 933, thY, "right", 3);
+  if (!noUsd) { x.fillStyle = "#6ee7b7"; clText(x, "USD", 1050, thY, "center", 3); }
+  x.fillStyle = "#7dd3fc"; clText(x, "6 OY / OY", 1293, thY, "right", 3);
+  x.fillStyle = "#5eead4"; clText(x, "12 OY / OY", 1530, thY, "right", 3);
+  // brend qatori
+  x.fillStyle = "#e2e8f0"; x.fillRect(0, yBr, CL.W, CL.BR);
+  x.fillStyle = "#64748b"; x.fillRect(0, yBr, 6, CL.BR);
+  x.font = "800 25px Inter, Arial, sans-serif"; x.fillStyle = "#64748b"; clText(x, brand, 42, yBr + CL.BR / 2, "left", 5);
+  const bw = x.measureText(brand).width + brand.length * 5;
+  x.font = "600 19px Inter, Arial, sans-serif"; x.fillStyle = "#94a3b8"; clText(x, rows.length + " TA MODEL", 42 + bw + 22, yBr + CL.BR / 2 + 1, "left", 1);
+  // modellar
+  rows.forEach((r, i) => {
+    const y0 = yRows + i * CL.ROW, cy = y0 + CL.ROW / 2, price = +r[1];
+    x.fillStyle = i % 2 ? "#f0f7f5" : "#ffffff"; x.fillRect(0, y0, CL.W, CL.ROW);
+    x.fillStyle = "#e2e8f0"; x.fillRect(0, y0 + CL.ROW - 1, CL.W, 1);
+    x.fillStyle = "#1e293b"; clFit(x, String(r[0]).trim(), 600, 23, 700); clText(x, String(r[0]).trim(), 38, cy, "left", 0);
+    x.fillStyle = "#b45309"; x.font = "700 27px Inter, Arial, sans-serif"; clText(x, fmt(price), 938, cy, "right", 0);
+    if (!noUsd) {
+      const u = parseInt(String(r[2] || "").replace(/\D/g, "")) || Math.round(price / state.kurs);
+      x.fillStyle = "#047857"; x.font = "600 21px Inter, Arial, sans-serif"; clText(x, "$" + u, 1055, cy, "center", 0);
+    }
+    x.fillStyle = "#0369a1"; x.font = "600 24px Inter, Arial, sans-serif"; clText(x, fmt(m6(price)), 1295, cy, "right", 0);
+    x.fillStyle = "#047857"; x.font = "700 24px Inter, Arial, sans-serif"; clText(x, fmt(m12(price)), 1532, cy, "right", 0);
+  });
+  // pastki yo'lak
+  clGrad(x, yFoot, H);
+  x.fillStyle = "#e2e8f0"; x.font = "600 19px Inter, Arial, sans-serif"; clText(x, "Qarshi · t.me/ssmart_uz", 46, yFoot + CL.FOOT / 2, "left", 0);
+  x.fillStyle = "#5eead4"; x.font = "800 19px Inter, Arial, sans-serif"; clText(x, "1 YIL KAFOLAT", 1519, yFoot + CL.FOOT / 2, "right", 3);
+  const blob = await new Promise(r => jpeg ? cv.toBlob(r, "image/jpeg", 0.93) : cv.toBlob(r, "image/png"));
+  return [{ name: brand + "_narxlar_" + dateStr + (jpeg ? ".jpg" : ".png"), blob }];
+}
+
+/* Tanlangan dizayn (admin tugmasi) bo'yicha rasm */
+export function renderBrand(brand, jpeg) { return state.design === "classic" ? clRenderBrand(brand, jpeg) : nyRenderBrand(brand, jpeg); }
+function galTitle() { return state.design === "classic" ? "📋 Narxlar rasmi" : "🎄 Yangi yil narxlari"; }
+function setGalTitle() { const t = document.getElementById("nygTitle"); if (t) t.textContent = galTitle(); }

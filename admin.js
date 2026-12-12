@@ -1,6 +1,6 @@
-import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, toast, fetchPrices, buildPayload } from "/common.js?v=20261212d";
+import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, toast, fetchPrices, buildPayload } from "/common.js?v=20261212e";
 
-import { nyRenderBrands } from "/ny.js?v=20261212d";
+import { nyRenderBrands } from "/ny.js?v=20261212e";
 
 const $ = id => document.getElementById(id);
 const CODE_KEY = "ssmart_admin_code";
@@ -59,7 +59,8 @@ function renderTabs() {
   }, b === "ALL" ? "⚡ Hammasi (" + total + ")" : BRAND_LABEL[b] + " (" + state.data[b].length + ")")));
 }
 
-/* Bitta brend kartasi — PNG'dagi Yangi yil dizayni bilan bir xil (ny-bg.png bo'laklari).
+/* Bitta brend kartasi — tanlangan dizayn (Yangi yil yoki Oddiy) PNG'dagi bilan bir xil.
+   Yangi yil: bilan bir xil (ny-bg.png bo'laklari).
    "Hammasi" bo'limida hamma brendlar ketma-ket chiqadi */
 function brandEditor(brand) {
   const rows = state.data[brand];
@@ -89,6 +90,14 @@ function brandEditor(brand) {
         el("div", { class: "nye-c p" }, price), usd, c6, c12)));
   });
   body.append(el("button", { type: "button", class: "nye-add", onclick: () => addRow(brand) }, "＋ " + BRAND_LABEL[brand] + " modeli qo'shish"));
+  if (state.design === "classic") {
+    const cols = el("div", { class: "cle-cols" }, el("span", null, "MODEL"),
+      el("span", { class: "c-p" }, "NAQT NARXI"), el("span", { class: "c-u" }, "USD"),
+      el("span", { class: "c-6" }, "6 OY / OY"), el("span", { class: "c-12" }, "12 OY / OY"));
+    return el("section", { class: "nye cl", "data-b": brand },
+      el("div", { class: "cle-head" }, cols), body,
+      el("div", { class: "cle-foot" }, el("span", null, "Qarshi · t.me/ssmart_uz"), el("b", null, "1 YIL KAFOLAT")));
+  }
   return el("section", { class: "nye", "data-b": brand },
     el("div", { class: "nye-head" }, el("span", { class: "nye-date" }, dateStr(state.ts))),
     body,
@@ -118,7 +127,30 @@ function addRow(brand) {
 /* Telegram'ga faqat telefon brendlari ketadi (Noutbuk va Planshet kirmaydi) */
 const PHONE_BRANDS = ["SAMSUNG", "XIAOMI", "HONOR", "POCO", "APPLE"];
 
-function renderAll() { renderTabs(); renderEditor(); }
+function renderAll() { renderTabs(); renderDesign(); renderEditor(); }
+
+/* ---------- Dizayn: Oddiy / Yangi yil (hamma uchun: sayt, admin, Telegram) ---------- */
+function renderDesign() {
+  $("dzClassic").classList.toggle("on", state.design === "classic");
+  $("dzNy").classList.toggle("on", state.design !== "classic");
+}
+async function setDesign(d) {
+  if (state.design === d) return;
+  const prev = state.design;
+  state.design = d; renderDesign(); renderEditor();
+  try {
+    const r = await fetch("/api/design", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: sessionStorage.getItem(CODE_KEY), design: d }) });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok || !out.ok) throw new Error(out.error || "HTTP " + r.status);
+    toast(d === "classic" ? "✓ Oddiy dizayn yoqildi — hammada" : "✓ Yangi yil dizayni yoqildi — hammada");
+  } catch (err) {
+    state.design = prev; renderDesign(); renderEditor();
+    toast("✕ Dizayn o'zgarmadi: " + err.message);
+  }
+}
+$("dzClassic").addEventListener("click", () => setDesign("classic"));
+$("dzNy").addEventListener("click", () => setDesign("ny"));
 
 ["kurs", "k6", "k12"].forEach(id => $(id).addEventListener("input", () => {
   const v = Number($(id).value);

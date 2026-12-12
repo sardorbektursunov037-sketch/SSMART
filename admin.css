@@ -68,3 +68,30 @@
   .nye-c{font-size:13px}
   .nye-act{opacity:1}
 }
+
+/* Dizayn almashtirgich */
+.dz{display:inline-flex;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:12px;padding:3px;gap:3px}
+.dz button{border:0;background:transparent;font:700 13px Inter,sans-serif;color:#475569;padding:8px 14px;border-radius:9px;cursor:pointer}
+.dz button.on{background:#fff;color:#0f172a;box-shadow:0 1px 4px rgba(15,23,42,.15)}
+.dz #dzNy.on{background:linear-gradient(90deg,#0b2340,#15406a);color:#f3d48a}
+
+/* Oddiy dizayn muharriri (eski rasm ko'rinishi) */
+.nye.cl{box-shadow:0 6px 20px rgba(15,23,42,.1)}
+.cle-head{background:linear-gradient(90deg,#0b3b30,#0f5e4c 45%,#1e3a8a);padding:0 1.15%}
+.cle-cols{display:grid;grid-template-columns:443fr 260fr 143fr 218fr 202fr;gap:0 4px;align-items:center;height:52px;font:800 12px Inter,sans-serif;letter-spacing:2.5px;color:#fff}
+.cle-cols .c-p{color:#facc15;text-align:right;padding-right:1.5%}.cle-cols .c-u{color:#6ee7b7;text-align:center}
+.cle-cols .c-6{color:#7dd3fc;text-align:right;padding-right:1.5%}.cle-cols .c-12{color:#5eead4;text-align:right;padding-right:.5%}
+.cl .nye-body{background:#fff;padding:0 0 10px}
+.cl .nye-chip{display:flex;margin:0 0 4px;border-radius:0;border:0;border-left:5px solid #64748b;background:#e2e8f0;padding:14px 18px;font-size:16px}
+.cl .nye-chip b{color:#64748b;letter-spacing:4px}.cl .nye-chip span{color:#94a3b8;font-size:12px}
+.cl .nye-row{margin:0;padding:3px 1.15%;gap:4px}
+.cl .nye-row:nth-of-type(odd){background:#f0f7f5}
+.cl .nye-m,.cl .nye-pr,.cl .nye-pr.alt{background:transparent;border-color:transparent;box-shadow:none}
+.cl .nye-c+.nye-c{border-left:0}
+.cl .nye .nye-name,.cl .nye-name{color:#1e293b;font-weight:600}
+.cl .nye-price{color:#b45309!important}
+.cl .nye-c.u{color:#047857;font-weight:600;justify-content:center;padding-right:0}
+.cl .nye-c.n6{color:#0369a1;font-weight:600}.cl .nye-c.n12{color:#047857;font-weight:700}
+.cl .nye-add{margin:10px 1.15% 0}
+.cle-foot{display:flex;justify-content:space-between;align-items:center;padding:16px 2.5%;background:linear-gradient(90deg,#0b3b30,#0f5e4c 45%,#1e3a8a);color:#e2e8f0;font:600 13px Inter,sans-serif}
+.cle-foot b{color:#5eead4;letter-spacing:3px}
