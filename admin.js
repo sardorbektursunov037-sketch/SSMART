@@ -111,31 +111,10 @@ function addRow(brand) {
   inputs[0].focus(); inputs[0].select();
 }
 
-/* Telegram: "Hammasi" = faqat telefon brendlari (Noutbuk va Planshet kirmaydi) */
+/* Telegram'ga faqat telefon brendlari ketadi (Noutbuk va Planshet kirmaydi) */
 const PHONE_BRANDS = ["SAMSUNG", "XIAOMI", "HONOR", "POCO", "APPLE"];
-function renderTg() {
-  const box = $("tgBrands");
-  const old = box.querySelectorAll("input[value]:not(#tgAll)");
-  const checked = new Set([...box.querySelectorAll("input[value]:checked")].map(i => i.value));
-  box.replaceChildren();
-  const brands = BRANDS.filter(b => state.data[b].some(r => r[1] > 0));
-  const all = el("input", { type: "checkbox", id: "tgAll" });
-  box.append(el("label", { class: "all" }, all, "📱 Hammasi (telefonlar)"));
-  const boxes = brands.map(b => {
-    const cb = el("input", { type: "checkbox", value: b });
-    cb.checked = old.length ? checked.has(b) : PHONE_BRANDS.includes(b);
-    box.append(el("label", null, cb, BRAND_LABEL[b]));
-    return cb;
-  });
-  const sync = () => { all.checked = boxes.every(cb => cb.checked === PHONE_BRANDS.includes(cb.value)); };
-  all.addEventListener("change", () => {
-    boxes.forEach(cb => cb.checked = all.checked && PHONE_BRANDS.includes(cb.value));
-  });
-  boxes.forEach(cb => cb.addEventListener("change", sync));
-  sync();
-}
 
-function renderAll() { renderTabs(); renderEditor(); renderTg(); }
+function renderAll() { renderTabs(); renderEditor(); }
 
 ["kurs", "k6", "k12"].forEach(id => $(id).addEventListener("input", () => {
   const v = Number($(id).value);
@@ -163,32 +142,22 @@ $("saveBtn").addEventListener("click", async () => {
 });
 
 /* ---------- Telegram ---------- */
-function selectedBrands() { return [...$("tgBrands").querySelectorAll("input[value]:checked")].map(i => i.value); }
-
-$("previewBtn").addEventListener("click", async () => {
-  const pv = $("preview"); pv.replaceChildren();
-  for (const im of await nyRenderBrands(selectedBrands()))
-    pv.append(el("img", { src: URL.createObjectURL(im.blob), alt: im.name }));
-});
-
 $("sendBtn").addEventListener("click", async () => {
-  const brands = selectedBrands();
-  if (!brands.length) return toast("Brend tanlang");
-  const btn = $("sendBtn"); btn.disabled = true; btn.textContent = "⏳ Tayyorlanmoqda…";
+  const btn = $("sendBtn");
+  if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = "⏳ Tayyorlanmoqda…";
   try {
-    const images = await nyRenderBrands(brands, true);
+    const images = await nyRenderBrands(PHONE_BRANDS, true);
     if (!images.length) throw new Error("Yuborish uchun model topilmadi");
-    if (images.length > 10) throw new Error(images.length + " ta rasm chiqdi — bir martada ko'pi bilan 10 ta");
-    if (!confirm(images.length + " ta rasm guruhga yuborilsinmi?")) throw new Error("bekor qilindi");
     btn.textContent = "⏳ Yuborilmoqda…";
     const fd = new FormData();
-    for (const im of images) fd.append("photo", im.blob, im.name);
-    fd.append("caption", $("caption").value);
+    for (const im of images.slice(0, 10)) fd.append("photo", im.blob, im.name);
     const res = await fetch("/api/telegram", { method: "POST", headers: { "x-admin-code": sessionStorage.getItem(CODE_KEY) }, body: fd });
     const out = await res.json().catch(() => ({}));
     if (!res.ok || !out.ok) throw new Error(out.error || "HTTP " + res.status);
-    toast("✓ Telegramga yuborildi");
+    toast("✓ Telegramga yuborildi (" + Math.min(images.length, 10) + " ta rasm)");
   } catch (err) {
     toast("✕ Yuborilmadi: " + err.message);
-  } finally { btn.disabled = false; btn.textContent = "📨 Kanalga yuborish"; }
+    setState("✕ Telegram: " + err.message, "bad");
+  } finally { btn.disabled = false; btn.textContent = "📨 Telegramga yuborish"; }
 });

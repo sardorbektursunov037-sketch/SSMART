@@ -32,6 +32,7 @@
     <label class="fld">1$ kursi <input id="kurs" type="number" min="1" step="1"></label>
     <label class="fld">6 oy koef. <input id="k6" type="number" min="1" step="0.01"></label>
     <label class="fld">12 oy koef. <input id="k12" type="number" min="1" step="0.01"></label>
+    <button class="btn blue" id="sendBtn" type="button">📨 Telegramga yuborish</button>
     <button class="btn teal" id="saveBtn" type="button" disabled>💾 Saqlash</button>
     <span class="pill" id="saveState">—</span>
     <button class="btn ghost" id="logoutBtn" type="button">Chiqish</button>
@@ -39,24 +40,6 @@
   <nav class="tabs" id="tabs" aria-label="Brendlar"></nav>
   <main>
     <div id="editor"></div>
-    <section class="tg">
-      <h2>📨 Telegramga yuborish</h2>
-      <div id="tgBrands" class="tg-brands"></div>
-      <label>Qo'shimcha matn (ixtiyoriy — doimiy izoh ustiga qo'shiladi)
-        <textarea id="caption" rows="2" maxlength="700" placeholder="Masalan: 🔥 Bugungi aksiya!"></textarea></label>
-      <div class="tg-fixed"><b>Doimiy izoh</b> (premium animatsion emojilar bilan avtomatik qo'shiladi):
-Narxlari soatiga kuniga o’zgarishi mumkin ‼️
-✔️ Sifatli va ishonchli
-☄️ Hamyonbop narx
-📞 Batafsil ma’lumot uchun murojaat qiling.+998948080055
-📌 Manzillarimiz: • Qarshi, Yoshlar markazi
-Instagram 🌐 | Telegram ✅ | Youtube 📹 | Ssmart group 📱</div>
-      <div class="tg-row">
-        <button class="btn ghost" id="previewBtn" type="button">👁 Rasmni ko'rish</button>
-        <button class="btn blue" id="sendBtn" type="button">📨 Kanalga yuborish</button>
-      </div>
-      <div id="preview" class="preview"></div>
-    </section>
   </main>
 </section>
 <link rel="modulepreload" href="/common.js">
