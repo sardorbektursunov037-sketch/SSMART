@@ -155,7 +155,8 @@ $("sendBtn").addEventListener("click", async () => {
     const res = await fetch("/api/telegram", { method: "POST", headers: { "x-admin-code": sessionStorage.getItem(CODE_KEY) }, body: fd });
     const out = await res.json().catch(() => ({}));
     if (!res.ok || !out.ok) throw new Error(out.error || "HTTP " + res.status);
-    toast("✓ Telegramga yuborildi (" + Math.min(images.length, 10) + " ta rasm)");
+    toast("✓ Telegramga yuborildi (" + Math.min(images.length, 10) + " ta rasm)" + (out.premium === false ? " — premium emojisiz" : ""));
+    setState("✓ Telegramga yuborildi", "ok");
   } catch (err) {
     toast("✕ Yuborilmadi: " + err.message);
     setState("✕ Telegram: " + err.message, "bad");
