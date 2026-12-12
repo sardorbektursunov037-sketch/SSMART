@@ -208,8 +208,11 @@ export async function renderBrandPng(brand) {
   const rows = state.data[brand].filter(r => r[1] > 0);
   const W = 1300, HEAD = 150, COLS = 52, BADGE = 62, ROW = 61, FOOT = 58;
   const H = HEAD + COLS + BADGE + rows.length * ROW + 14 + FOOT;
-  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  // S = 2: rasm 2 barobar katta chiziladi (2600 px) — Telegram siqqandan keyin ham tiniq qoladi
+  const S = 2;
+  const c = document.createElement("canvas"); c.width = W * S; c.height = H * S;
   const g = c.getContext("2d"), R = rng(7);
+  g.scale(S, S); g.imageSmoothingQuality = "high";
   const d = state.ts ? new Date(state.ts) : new Date();
   const year = d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear();
   const SERIF = "Georgia, 'Times New Roman', serif";
@@ -226,7 +229,7 @@ export async function renderBrandPng(brand) {
   ornament(g, 310, 76, 18, 50); ornament(g, 382, 52, 11, 30); ornament(g, W - 365, 92, 19, 60); ornament(g, W - 300, 58, 12, 30);
   snowflake(g, 352, 108, 16, "#e9d9a8", .9); snowflake(g, 400, 72, 11, "#cfe0ff", .8); snowflake(g, W - 410, 112, 13, "#cfe0ff", .8);
   // logo
-  if (logo) { const lg = goldLogo(logo, 64); g.drawImage(lg, 36, 38); }
+  if (logo) { const lg = goldLogo(logo, 64 * S); g.drawImage(lg, 36, 38, lg.width / S, 64); }
   // sarlavha matni
   g.textAlign = "center"; g.fillStyle = goldGrad(g, 0, 20, 0, 130);
   g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 8; g.shadowOffsetY = 3;
