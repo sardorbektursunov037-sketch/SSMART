@@ -2,23 +2,40 @@
 // Bot tokeni faqat shu yerda (server muhit o'zgaruvchisida) turadi — saytda ko'rinmaydi.
 // Kerakli sozlamalar (Cloudflare → Pages → Settings → Variables and Secrets):
 //   TG_BOT_TOKEN   (secret)  — @BotFather bergan token (YAGONA majburiy sozlama)
-//   TG_CHAT_ID     (ixtiyoriy) — bo'lmasa, bot turgan guruh avtomatik topiladi
+//   TG_CHAT_ID     (ixtiyoriy) — bo'lmasa "ss" guruhi: -5218610696
 //   ADMIN_CODE     (ixtiyoriy) — admin kodi, standart: 5566
 
 import { json, checkCode } from "../_admin.js";
 
-// TG_CHAT_ID berilmagan bo'lsa: bot admin bo'lgan guruhni o'zi topadi
-// (botga oxirgi 24 soatda guruhdan kelgan xabarlar ichidan eng oxirgisi).
-async function findGroupChatId(api) {
-  const r = await fetch(api + "getUpdates?allowed_updates=" +
-    encodeURIComponent(JSON.stringify(["message", "my_chat_member", "chat_member"])));
-  const out = await r.json().catch(() => ({}));
-  if (!out.ok) return null;
-  for (const u of (out.result || []).reverse()) {
-    const chat = (u.message || u.my_chat_member || u.chat_member || {}).chat;
-    if (chat && (chat.type === "group" || chat.type === "supergroup")) return chat.id;
-  }
-  return null;
+// "ss" guruhi (eski saytdagi bilan bir xil). Cloudflare'da TG_CHAT_ID bo'lsa, o'sha ishlatiladi.
+const DEFAULT_CHAT_ID = "-5218610696";
+
+// Har yuborishda rasmlar tagiga qo'shiladigan doimiy matn — premium (animatsion) emojilar va havolalar bilan.
+// DIQQAT: matnni o'zgartirsangiz, ENTITIES dagi offset'lar ham mos kelmay qoladi.
+const CAPTION = "Narxlari soatiga kuniga o’zgarishi mumkin ‼️\n\n✔️ Sifatli va ishonchli\n☄️ Hamyonbop narx\n📞 Batafsil ma’lumot uchun murojaat qiling.+998948080055\n\n📌 Manzillarimiz:\n • Qarshi, Yoshlar markazi\n\n\nInstagram 🌐 | Telegram ✅ | Youtube 📹 | Ssmart group 📱";
+const ENTITIES = [
+  {"offset":42,"length":2,"type":"custom_emoji","custom_emoji_id":"5440660757194744323"},
+  {"offset":46,"length":2,"type":"custom_emoji","custom_emoji_id":"5206607081334906820"},
+  {"offset":70,"length":2,"type":"custom_emoji","custom_emoji_id":"5224607267797606837"},
+  {"offset":88,"length":2,"type":"custom_emoji","custom_emoji_id":"5453965363286925977"},
+  {"offset":131,"length":13,"type":"phone_number"},
+  {"offset":146,"length":2,"type":"custom_emoji","custom_emoji_id":"5397782960512444700"},
+  {"offset":193,"length":9,"type":"text_link","url":"https://www.instagram.com/ssmart_karshi?igsh=MWJidGY5a2JpY2pybw=="},
+  {"offset":203,"length":2,"type":"custom_emoji","custom_emoji_id":"5339466285409377607"},
+  {"offset":208,"length":8,"type":"text_link","url":"https://t.me/ssmart_karshi"},
+  {"offset":217,"length":1,"type":"custom_emoji","custom_emoji_id":"5335018876839141938"},
+  {"offset":221,"length":7,"type":"text_link","url":"http://www.youtube.com/@ssmart_karshi"},
+  {"offset":229,"length":2,"type":"custom_emoji","custom_emoji_id":"5334885900356688822"},
+  {"offset":234,"length":12,"type":"text_link","url":"https://t.me/ssmart_group"},
+  {"offset":247,"length":2,"type":"custom_emoji","custom_emoji_id":"5332524123610430820"}
+];
+
+// extra — admin yozgan qo'shimcha matn (ixtiyoriy), doimiy matn ustiga qo'yiladi
+function buildCaption(extra) {
+  extra = String(extra || "").trim();
+  if (!extra) return { caption: CAPTION, entities: ENTITIES };
+  const prefix = extra + "\n\n";
+  return { caption: prefix + CAPTION, entities: ENTITIES.map(e => ({ ...e, offset: e.offset + prefix.length })) };
 }
 
 export async function onRequestPost({ request, env }) {
@@ -33,26 +50,25 @@ export async function onRequestPost({ request, env }) {
   // 2) Rasmlarni qabul qilish
   const form = await request.formData();
   const photos = form.getAll("photo").filter(f => typeof f === "object" && f.size > 0);
-  const caption = String(form.get("caption") || "").slice(0, 1024);
+  const { caption, entities } = buildCaption(String(form.get("caption") || "").slice(0, 700));
   if (!photos.length || photos.length > 10) return json({ ok: false, error: "1–10 ta rasm kerak" }, 400);
   for (const p of photos) if (p.size > 10 * 1024 * 1024 || !/^image\/png$/.test(p.type)) return json({ ok: false, error: "Faqat PNG, 10 MB gacha" }, 400);
 
   // 3) Telegramga yuborish
   const api = "https://api.telegram.org/bot" + TG_BOT_TOKEN + "/";
-  const TG_CHAT_ID = env.TG_CHAT_ID || await findGroupChatId(api);
-  if (!TG_CHAT_ID)
-    return json({ ok: false, error: "Guruh topilmadi: guruhga biror xabar yozing va qayta bosing" }, 400);
+  const TG_CHAT_ID = env.TG_CHAT_ID || DEFAULT_CHAT_ID;
   const tg = new FormData();
   tg.append("chat_id", TG_CHAT_ID);
   let method;
   if (photos.length === 1) {
     method = "sendPhoto";
     tg.append("photo", photos[0], "ssmart.png");
-    if (caption) tg.append("caption", caption);
+    tg.append("caption", caption);
+    tg.append("caption_entities", JSON.stringify(entities));
   } else {
     method = "sendMediaGroup";
     tg.append("media", JSON.stringify(photos.map((_, i) => ({
-      type: "photo", media: "attach://p" + i, ...(i === photos.length - 1 && caption ? { caption } : {})
+      type: "photo", media: "attach://p" + i, ...(i === 0 ? { caption, caption_entities: entities } : {})
     }))));
     photos.forEach((p, i) => tg.append("p" + i, p, "p" + i + ".png"));
   }
