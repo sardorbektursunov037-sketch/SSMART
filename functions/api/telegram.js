@@ -78,4 +78,32 @@ export async function onRequestPost({ request, env }) {
   return json({ ok: true, chat_id: TG_CHAT_ID });
 }
 
+// GET /api/telegram (x-admin-code bilan) — tekshiruv: hech narsa yubormaydi.
+// Bot kimligi, guruh topiladimi, bot guruhda kimligi va bot ko'rgan guruhlar ro'yxati.
+export async function onRequestGet({ request, env }) {
+  const bad = await checkCode(request, env, request.headers.get("x-admin-code"));
+  if (bad) return bad;
+  if (!env.TG_BOT_TOKEN) return json({ ok: false, error: "TG_BOT_TOKEN yo'q" });
+  const api = "https://api.telegram.org/bot" + env.TG_BOT_TOKEN + "/";
+  const call = async (m, q = "") => (await fetch(api + m + q)).json().catch(() => ({}));
+  const chatId = env.TG_CHAT_ID || DEFAULT_CHAT_ID;
+  const me = await call("getMe");
+  const chat = await call("getChat", "?chat_id=" + encodeURIComponent(chatId));
+  const member = me.ok ? await call("getChatMember", "?chat_id=" + encodeURIComponent(chatId) + "&user_id=" + me.result.id) : null;
+  const upd = await call("getUpdates");
+  const seen = {};
+  for (const u of upd.result || []) {
+    const c = (u.message || u.my_chat_member || u.chat_member || u.channel_post || {}).chat;
+    if (c && c.type !== "private") seen[c.id] = c.title + " (" + c.type + ")";
+  }
+  return json({
+    bot: me.ok ? "@" + me.result.username : "XATO: " + me.description,
+    chat_id: chatId,
+    chat: chat.ok ? chat.result.title + " (" + chat.result.type + ")" : "XATO: " + chat.description,
+    migrate_to: chat.parameters && chat.parameters.migrate_to_chat_id || null,
+    bot_status: member && member.ok ? member.result.status : member && ("XATO: " + member.description),
+    seen_groups: upd.ok ? seen : "getUpdates XATO: " + upd.description
+  });
+}
+
 export const onRequest = () => json({ ok: false, error: "Faqat POST" }, 405);
