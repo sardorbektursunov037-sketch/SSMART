@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Admin emaillari ro'yxati — o'zingizning emailingizni yozing
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['ADMIN_EMAIL_SHU_YERGA@gmail.com'];
+    }
+
+    // Narxlar: hamma o'qiy oladi, faqat admin yozadi
+    match /ssmart/{docId} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() < 500000;
+    }
+
+    // Boshqa hamma narsa yopiq
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

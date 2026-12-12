@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>SSMART — Admin</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<header class="top">
+  <a href="/"><img class="logo" src="/logo.png" alt="SSMART" width="160" height="61"></a>
+  <div class="top-right"><div class="date">Admin panel</div><div class="sub" id="who"></div></div>
+</header>
+
+<!-- Kirish -->
+<section id="loginBox" class="login" hidden>
+  <h1>Admin kirishi</h1>
+  <form id="loginForm">
+    <label>Email <input id="email" type="email" autocomplete="username" required></label>
+    <label>Parol <input id="pass" type="password" autocomplete="current-password" required></label>
+    <button class="btn teal" type="submit">Kirish</button>
+    <p class="err" id="loginErr"></p>
+  </form>
+</section>
+
+<!-- Panel -->
+<section id="panel" hidden>
+  <div class="toolbar">
+    <label class="fld">1$ kursi <input id="kurs" type="number" min="1" step="1"></label>
+    <label class="fld">6 oy koef. <input id="k6" type="number" min="1" step="0.01"></label>
+    <label class="fld">12 oy koef. <input id="k12" type="number" min="1" step="0.01"></label>
+    <button class="btn teal" id="saveBtn" type="button" disabled>💾 Saqlash</button>
+    <span class="pill" id="saveState">—</span>
+    <button class="btn ghost" id="logoutBtn" type="button">Chiqish</button>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Brendlar"></nav>
+  <main>
+    <div id="editor"></div>
+    <section class="tg">
+      <h2>📨 Telegramga yuborish</h2>
+      <div id="tgBrands" class="tg-brands"></div>
+      <label>Izoh (caption)
+        <textarea id="caption" rows="5">Narxlari kun davomida o'zgarishi mumkin ‼️
+
+✔️ Sifatli va ishonchli
+☄️ Hamyonbop narx
+📞 Batafsil: +998948080055
+📢 @ssmart_uz</textarea></label>
+      <div class="tg-row">
+        <button class="btn ghost" id="previewBtn" type="button">👁 Rasmni ko'rish</button>
+        <button class="btn blue" id="sendBtn" type="button">📨 Kanalga yuborish</button>
+      </div>
+      <div id="preview" class="preview"></div>
+    </section>
+  </main>
+</section>
+<script type="module" src="/admin.js"></script>
+</body>
+</html>
