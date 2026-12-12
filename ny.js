@@ -1,6 +1,6 @@
 // Yangi yil dizayni (eski saytdagi ny-design.js — o'zgarishsiz ko'chirildi).
 // Fon: /ny-bg.png. Natija 2x (2600 px) — Telegram'da ham tiniq.
-import { state, BRANDS, fmt, m6, m12, el, toast } from "/common.js?v=20261212b";
+import { state, BRANDS, fmt, m6, m12, el, toast } from "/common.js?v=20261212d";
 
 /* ================= YANGI YIL DIZAYNI (narx rasmi) =================
    Fon: ny-bg.png (dizayndan matnlari o'chirilgan toza nusxa, 1300x924).
@@ -113,14 +113,19 @@ async function nyRenderPage(brand,rows,total,dateStr){
   const bg=await nyLoadBg();
   try{await Promise.all(['500','700','800'].map(w=>document.fonts.load(w+' 20px Inter')))}catch(e){}
   // 1x fon + yashirilgan qatorlar
-  const c1=document.createElement('canvas');c1.width=W;c1.height=H;
-  c1.getContext('2d').drawImage(bg,0,0,W,H);
-  nyHideRows(c1,rows.length);
+  // Model kam bo'lsa rasm qisqaradi: oxirgi qatordan keyin darhol pastki yo'lak keladi (bo'sh joy qolmaydi)
+  const FOOT_Y=864,n=Math.min(rows.length,T.rows.length);
+  const cut=n<T.rows.length?T.rows[n-1].card[3]+4:FOOT_Y;
+  const Hc=cut+(H-FOOT_Y);
+  const c1=document.createElement('canvas');c1.width=W;c1.height=Hc;
+  const g1=c1.getContext('2d');
+  g1.drawImage(bg,0,0,W,cut,0,0,W,cut);
+  g1.drawImage(bg,0,FOOT_Y,W,H-FOOT_Y,0,cut,W,H-FOOT_Y);
   // 2x natija
-  const cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;
+  const cv=document.createElement('canvas');cv.width=W*2;cv.height=Hc*2;
   const x=cv.getContext('2d');
   x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
-  x.drawImage(c1,0,0,W*2,H*2);
+  x.drawImage(c1,0,0,W*2,Hc*2);
   x.scale(2,2);x.textBaseline='alphabetic';
   const tight=f=>-0.025*f;
   rows.forEach((r,i)=>{
