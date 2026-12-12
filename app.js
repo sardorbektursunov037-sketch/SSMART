@@ -48,6 +48,8 @@ function render() {
   if (!total) main.append(el("p", { class: "empty" }, "Model topilmadi"));
   $("count").textContent = "Jami " + total + " ta model";
   $("date").textContent = dateStr(state.ts);
+  const d = state.ts ? new Date(state.ts) : new Date();
+  $("nyYear").textContent = d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear();
   $("k6").textContent = state.k6; $("k12").textContent = state.k12;
 }
 
