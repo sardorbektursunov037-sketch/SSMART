@@ -1,4 +1,5 @@
-import { app, state, BRANDS, BRAND_LABEL, fmt, m6, m12, el, watchPrices, savePrices, renderBrandPng, toast } from "/common.js";
+import { state, BRANDS, BRAND_LABEL, fmt, m6, m12, el, renderBrandPng, toast } from "/common.js";
+import { app, watchPrices, savePrices, loginToEmail, LOGIN_DOMAIN } from "/cloud.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const auth = getAuth(app);
@@ -9,15 +10,15 @@ let active = "SAMSUNG", dirty = false, remotePending = false, unsub = null;
 onAuthStateChanged(auth, user => {
   $("loginBox").hidden = !!user;
   $("panel").hidden = !user;
-  $("who").textContent = user ? user.email : "";
+  $("who").textContent = user ? user.email.replace("@" + LOGIN_DOMAIN, "") : "";
   if (user && !unsub) unsub = watchPrices(onRemote, err => setState("⚠ " + (err.code || "ulanmadi"), "bad"));
 });
 
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
   $("loginErr").textContent = "";
-  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value); $("pass").value = ""; }
-  catch (err) { $("loginErr").textContent = "Email yoki parol xato"; }
+  try { await signInWithEmailAndPassword(auth, loginToEmail($("login").value), $("pass").value); $("pass").value = ""; }
+  catch (err) { $("loginErr").textContent = "Login yoki parol xato"; }
 });
 $("logoutBtn").addEventListener("click", () => {
   if (dirty && !confirm("Saqlanmagan o'zgarishlar bor. Baribir chiqasizmi?")) return;

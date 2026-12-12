@@ -1,10 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Admin emaillari ro'yxati — o'zingizning emailingizni yozing
+    // Admin loginlari: Firebase'da "LOGIN@ssmart.uz" ko'rinishida saqlanadi.
+    // Masalan login "ssmart" bo'lsa -> 'ssmart@ssmart.uz'
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email in ['ADMIN_EMAIL_SHU_YERGA@gmail.com'];
+        && request.auth.token.email in ['LOGIN@ssmart.uz'];
     }
 
     // Narxlar: hamma o'qiy oladi, faqat admin yozadi

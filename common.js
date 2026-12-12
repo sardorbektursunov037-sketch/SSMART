@@ -1,6 +1,5 @@
-// SSMART — umumiy kod (sayt va admin panel uchun)
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// SSMART — umumiy kod (sayt va admin panel uchun). Firebase kutubxonasi bu yerda YO'Q —
+// mijoz sahifasi tez ochilishi uchun narxlar oddiy REST so'rovi bilan olinadi.
 
 // Firebase web konfiguratsiyasi maxfiy emas (u faqat loyihani bildiradi).
 // Himoya firestore.rules faylidagi qoidalar orqali ta'minlanadi.
@@ -12,12 +11,10 @@ export const FB_CFG = {
   messagingSenderId: "1048341897502",
   appId: "1:1048341897502:web:c1424ca262f2e71b86a90f"
 };
-
-export const app = initializeApp(FB_CFG);
-export const db = getFirestore(app);
-const REF = doc(db, "ssmart", "narx_v1");
-const FILIAL = "QARSHI";
-const LS_KEY = "ssmart_cache_v2";
+export const FILIAL = "QARSHI";
+const LS_KEY = "ssmart_cache_v3";
+const REST_URL = "https://firestore.googleapis.com/v1/projects/" + FB_CFG.projectId +
+  "/databases/(default)/documents/ssmart/narx_v1?mask.fieldPaths=payload&mask.fieldPaths=ts&key=" + FB_CFG.apiKey;
 
 export const BRANDS = ["SAMSUNG", "XIAOMI", "HONOR", "POCO", "APPLE", "NOUTBUK", "PLANSHET"];
 export const BRAND_LABEL = { SAMSUNG: "Samsung", XIAOMI: "Xiaomi", HONOR: "Honor", POCO: "Poco", APPLE: "Apple", NOUTBUK: "Noutbuk", PLANSHET: "Planshet" };
@@ -49,7 +46,8 @@ export function el(tag, props, ...kids) {
   return e;
 }
 
-function applyPayload(d) {
+/* d = { payload: "<json matn>", ts: raqam } */
+export function applyPayload(d) {
   let o = {};
   try { o = typeof d.payload === "string" ? JSON.parse(d.payload) : (d.payload || {}); } catch (e) { o = {}; }
   const src = (o.all && o.all[FILIAL]) || o.data || {};
@@ -65,46 +63,58 @@ function applyPayload(d) {
   if (Number(o.k6) > 0) state.k6 = Number(o.k6);
   if (Number(o.k12) > 0) state.k12 = Number(o.k12);
   state.ts = Number(d.ts) || 0;
+  state.loaded = true;
 }
 
-/* Bulutdagi narxlarni jonli kuzatish. onChange(holat, manba) — manba: "cloud" | "cache" */
-export function watchPrices(onChange, onError) {
-  let got = false;
-  const fallback = setTimeout(() => {
-    if (got) return;
-    try {
-      const c = JSON.parse(localStorage.getItem(LS_KEY) || "null");
-      if (c) { applyPayload(c); state.loaded = true; onChange(state, "cache"); }
-    } catch (e) { /* kesh yo'q */ }
-  }, 8000);
-  return onSnapshot(REF, snap => {
-    got = true; clearTimeout(fallback);
-    if (snap.exists()) {
-      const d = snap.data();
-      applyPayload(d);
-      try { localStorage.setItem(LS_KEY, JSON.stringify({ payload: d.payload, ts: d.ts })); } catch (e) { }
-    }
-    state.loaded = true;
-    onChange(state, "cloud");
-  }, err => { console.warn("Firestore:", err && err.message); onError && onError(err); });
-}
-
-/* Saqlash (faqat admin — Firestore qoidalari tekshiradi) */
-export async function savePrices() {
+/* Saqlash uchun payload (eski sayt formati bilan mos) */
+export function buildPayload() {
   const all = Object.assign({}, (state.raw && state.raw.all) || {});
   const q = {};
   BRANDS.forEach(b => {
     q[b] = state.data[b].map(r => {
       const c = r.slice();
-      c[2] = c[1] ? String(usdOf(c[1])) : ""; // eski sayt bilan moslik uchun USD ham yoziladi
+      c[2] = c[1] ? String(usdOf(c[1])) : ""; // eski format uchun USD ham yoziladi
       return c;
     });
   });
   all[FILIAL] = q;
-  const payload = JSON.stringify({ all, kurs: state.kurs, k6: state.k6, k12: state.k12 });
-  const ts = Date.now();
-  await setDoc(REF, { payload, ts }, { merge: true });
-  state.ts = ts;
+  return JSON.stringify({ all, kurs: state.kurs, k6: state.k6, k12: state.k12 });
+}
+
+/* Brauzer keshi: oxirgi narxlar darhol ko'rinishi uchun (12 soatgacha) */
+export function loadCache(maxAgeMs = 12 * 3600e3) {
+  try {
+    const c = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (c && Date.now() - c.at < maxAgeMs) { applyPayload(c); return true; }
+  } catch (e) { }
+  return false;
+}
+function saveCache(d) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ payload: d.payload, ts: d.ts, at: Date.now() })); } catch (e) { }
+}
+
+/* Narxlarni yengil REST so'rovi bilan olish (~3 KB). O'zgargan bo'lsa true qaytaradi. */
+async function getRaw() {
+  // Avval Cloudflare orqali (tez, keshlangan), bo'lmasa to'g'ridan-to'g'ri Firestore'dan
+  try {
+    const r = await fetch("/api/prices", { cache: "no-store" });
+    if (r.ok && (r.headers.get("content-type") || "").includes("json")) {
+      const d = await r.json();
+      if (typeof d.payload === "string") return d;
+    }
+  } catch (e) { }
+  const r = await fetch(REST_URL, { cache: "no-store" });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const f = (await r.json()).fields || {};
+  return { payload: f.payload ? f.payload.stringValue : "{}", ts: f.ts ? Number(f.ts.integerValue || f.ts.doubleValue || 0) : 0 };
+}
+
+export async function fetchPrices() {
+  const d = await getRaw();
+  const changed = d.ts !== state.ts || !state.loaded;
+  applyPayload(d);
+  saveCache(d);
+  return changed;
 }
 
 /* Telegram/nusxalash uchun matn ko'rinishi */

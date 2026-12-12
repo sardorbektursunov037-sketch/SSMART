@@ -1,4 +1,4 @@
-import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, watchPrices, priceText, renderBrandPng, toast } from "/common.js";
+import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, loadCache, fetchPrices, priceText, renderBrandPng, toast } from "/common.js";
 
 let active = "ALL";
 const $ = id => document.getElementById(id);
@@ -51,11 +51,25 @@ function render() {
   $("k6").textContent = state.k6; $("k12").textContent = state.k12;
 }
 
-watchPrices((s, src) => {
-  $("status").textContent = src === "cloud" ? "☁ jonli" : "⚠ oflayn (oxirgi saqlangan)";
-  $("status").className = "pill " + (src === "cloud" ? "ok" : "bad");
-  render();
-}, () => { $("status").textContent = "⚠ ulanmadi"; $("status").className = "pill bad"; });
+function setStatus(t, cls) { $("status").textContent = t; $("status").className = "pill " + (cls || ""); }
+
+// 1) Oxirgi saqlangan narxlar darhol (ikkinchi kirishdan boshlab)
+if (loadCache()) { render(); setStatus("⟳ yangilanmoqda…"); }
+
+// 2) Yangi narxlarni olish (~3 KB) va har daqiqada tekshirish
+async function refresh() {
+  try {
+    const changed = await fetchPrices();
+    if (changed) render();
+    setStatus("✓ yangi", "ok");
+  } catch (e) {
+    setStatus(state.loaded ? "⚠ oflayn (oxirgi saqlangan)" : "⚠ ulanmadi", "bad");
+    if (!state.loaded) $("main").replaceChildren(el("p", { class: "empty" }, "Narxlarni yuklab bo'lmadi. Internetni tekshirib, sahifani yangilang."));
+  }
+}
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 
 $("q").addEventListener("input", render);
 
