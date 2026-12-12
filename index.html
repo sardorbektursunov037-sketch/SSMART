@@ -1475,6 +1475,10 @@ iPhone 16e 128GB	9800000" oninput="previewPaste()"></textarea>
 <div class="png-modal" id="pngModal">
   <div class="png-box">
     <h3>📷 Qaysi brend PNG?</h3>
+    <label style="display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:linear-gradient(90deg,#0f2a4a,#1d4f7a);color:#f6d98a;font-weight:700;cursor:pointer">
+      <input type="checkbox" id="nyToggle" onchange="nySetOn(this.checked)" style="width:18px;height:18px;accent-color:#d9a748">
+      🎄 Yangi yil dizayni <span style="font-weight:500;color:#cfe0f0;font-size:12px">(PNG va Telegram)</span>
+    </label>
     <button class="png-btn" onclick="doPng('ALL')">⚡ Barcha modellar <span id="cnt-all">41 ta</span></button>
     <button class="png-btn" onclick="doPng('SAMSUNG')">Samsung <span id="cnt-s">11 ta</span></button>
     <button class="png-btn" onclick="doPng('XIAOMI')">Xiaomi <span id="cnt-x">6 ta</span></button>
@@ -1503,6 +1507,7 @@ iPhone 16e 128GB	9800000" oninput="previewPaste()"></textarea>
 
 <div class="toast" id="toast">✓ Saqlandi</div>
 <div class="capture-wrap" id="captureWrap"></div>
+<script src="ny-design.js"></script>
 
 <script>
 // FOIZ: 6 oy = narx * 1.35 / 6,  12 oy = narx * 1.55 / 12
@@ -2282,7 +2287,7 @@ function confirmAdd(){
   if(price)notifyNewModel(brand,model,price);
   toast(price?'✓ Qo\u2019shildi':'✓ Qo\u2019shildi (narx keyinroq kiritilsin)');
 }
-function openPng(){updateCnt();document.getElementById('pngModal').classList.add('open')}
+function openPng(){updateCnt();const t=document.getElementById('nyToggle');if(t&&typeof nyOn==='function')t.checked=nyOn();document.getElementById('pngModal').classList.add('open')}
 function closePng(){document.getElementById('pngModal').classList.remove('open')}
 function buildSnapshotHtml(brand){
   const brands=Array.isArray(brand)?brand:(brand==='ALL'?BRANDS:[brand]);
@@ -2360,6 +2365,7 @@ function downloadSnapshot(brandOrList,filenameKey){
 }
 function doPng(brand){
   closePng();
+  if(typeof nyOn==='function'&&nyOn()){toast('⏳ PNG tayyorlanmoqda...');nyDownload(brand);return}
   if(brand==='ALL'){
     const hasPhones=PHONE_BRANDS.some(b=>data[b].length);
     const hasOthers=OTHER_BRANDS.some(b=>data[b].length);
@@ -2476,6 +2482,11 @@ function notifyNewModel(brand,model,price){
 async function prepareTelegramImages(){
   const wrap=document.getElementById('captureWrap');
   const images=[];
+  if(typeof nyOn==='function'&&nyOn()){
+    for(const b of PHONE_BRANDS)images.push(...await nyRenderBrand(b));
+    if(!images.length)throw new Error('Yuborish uchun model topilmadi');
+    return images.slice(0,10);   // Telegram media group: ko'pi bilan 10 ta
+  }
   for(const b of PHONE_BRANDS){
     if(!data[b].length)continue;
     const {html:htmlSnap}=buildSnapshotHtml(b);
