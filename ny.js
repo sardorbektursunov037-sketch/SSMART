@@ -1,6 +1,6 @@
 // Yangi yil dizayni (eski saytdagi ny-design.js — o'zgarishsiz ko'chirildi).
 // Fon: /ny-bg.png. Natija 2x (2600 px) — Telegram'da ham tiniq.
-import { state, BRANDS, fmt, m6, m12, el, toast } from "/common.js";
+import { state, BRANDS, fmt, m6, m12, el, toast } from "/common.js?v=20261212b";
 
 /* ================= YANGI YIL DIZAYNI (narx rasmi) =================
    Fon: ny-bg.png (dizayndan matnlari o'chirilgan toza nusxa, 1300x924).
