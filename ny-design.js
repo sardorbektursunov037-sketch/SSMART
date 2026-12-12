@@ -211,7 +211,7 @@ function nyGalInit(){
   @media(min-width:1100px){#nyGallery .nyg-list{grid-template-columns:1fr 1fr}}
   #nyGallery .nyg-item{position:relative}
   #nyGallery .nyg-item img{width:100%;display:block;border-radius:10px;cursor:zoom-in;background:#0b2340}
-  #nyGallery .nyg-item .dl{position:absolute;right:8px;bottom:8px;opacity:.92}
+  #nyGallery .nyg-item .dl{display:block;margin:6px 0 0 auto}
   #nyGallery .nyg-msg{color:#cfe0f0;font-size:13px;margin-top:10px}
   #nyGallery.closed .nyg-list,#nyGallery.closed .nyg-msg{display:none}
   #nyZoom{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;cursor:zoom-out}
