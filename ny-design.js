@@ -8,7 +8,7 @@ const NY_PER_PAGE=10;
 const NY_LS='ssmart_ny_design';
 let nyBgImg=null;
 
-function nyOn(){try{return localStorage.getItem(NY_LS)==='1'}catch(e){return false}}
+function nyOn(){try{return localStorage.getItem(NY_LS)!=='0'}catch(e){return true}}   // sukut bo'yicha yoqilgan
 function nySetOn(v){try{localStorage.setItem(NY_LS,v?'1':'0')}catch(e){}}
 
 function nyLoadBg(){
@@ -30,7 +30,7 @@ function nyName(brand,name){
 }
 function nyRows(brand){
   const noUsd=(brand==='NOUTBUK'||brand==='PLANSHET');
-  return data[brand].filter(r=>r[1]).map(([model,price,usd])=>{
+  return data[brand].filter(r=>(+r[1]||0)>=10000).map(   // 1, 2 kabi "narx yo'q" qatorlar chiqmasin([model,price,usd])=>{
     const u=parseInt(String(usd||'').replace(/\D/g,''))||0;
     const usdVal=u>0?u:Math.round(price/KURS);
     return {name:nyName(brand,model),cash:fmt(price),usd:noUsd?'':'$'+fmt(usdVal),oy6:fmt(m6(price)),oy12:fmt(m12(price))};
@@ -191,3 +191,79 @@ async function nyDownload(brand){
     toast(n?'✓ '+n+' ta PNG saqlandi!':'⚠ Ro’yxat bo’sh');
   }catch(e){console.error(e);toast('✕ Yangi yil dizayni: '+(e.message||'xatolik'))}
 }
+
+/* ---- saytda ko'rinadigan galereya: barcha brendlar narxi yangi dizaynda ---- */
+const NY_GAL_LS='ssmart_ny_gallery_closed';
+let nyGalTimer=null,nyGalBusy=false,nyGalAgain=false,nyGalUrls=[];
+function nyGalInit(){
+  if(document.getElementById('nyGallery'))return;
+  const st=document.createElement('style');
+  st.textContent=`
+  #nyGallery{margin:14px auto 18px;max-width:1300px;padding:14px;border-radius:16px;
+    background:linear-gradient(135deg,#0b2340,#15406a);box-shadow:0 6px 24px rgba(0,0,0,.18)}
+  #nyGallery .nyg-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff;font-weight:800;font-size:17px}
+  #nyGallery .nyg-head .sp{flex:1}
+  #nyGallery button{border:0;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px}
+  #nyGallery .b-gold{background:linear-gradient(90deg,#e7b95c,#c98b2c);color:#2a1600}
+  #nyGallery .b-ghost{background:rgba(255,255,255,.14);color:#fff}
+  #nyGallery .nyg-list{display:grid;grid-template-columns:1fr;gap:14px;margin-top:12px}
+  @media(min-width:1100px){#nyGallery .nyg-list{grid-template-columns:1fr 1fr}}
+  #nyGallery .nyg-item{position:relative}
+  #nyGallery .nyg-item img{width:100%;display:block;border-radius:10px;cursor:zoom-in;background:#0b2340}
+  #nyGallery .nyg-item .dl{position:absolute;right:8px;bottom:8px;opacity:.92}
+  #nyGallery .nyg-msg{color:#cfe0f0;font-size:13px;margin-top:10px}
+  #nyGallery.closed .nyg-list,#nyGallery.closed .nyg-msg{display:none}
+  #nyZoom{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;cursor:zoom-out}
+  #nyZoom img{max-width:98vw;max-height:96vh;border-radius:8px}`;
+  document.head.appendChild(st);
+  const box=document.createElement('div');box.id='nyGallery';
+  box.innerHTML=`<div class="nyg-head">🎄 Yangi yil narxlari <span class="sp"></span>
+    <button class="b-gold" onclick="nyDownload('ALL')">⬇ Hammasini yuklab olish</button>
+    <button class="b-ghost" id="nygToggle" onclick="nyGalToggle()">Yashirish</button></div>
+    <div class="nyg-msg" id="nygMsg">⏳ Tayyorlanmoqda...</div><div class="nyg-list" id="nygList"></div>`;
+  const tabs=document.querySelector('.tabs');
+  if(tabs&&tabs.parentNode)tabs.parentNode.insertBefore(box,tabs);else document.body.prepend(box);
+  const z=document.createElement('div');z.id='nyZoom';z.innerHTML='<img>';z.onclick=()=>z.style.display='none';
+  document.body.appendChild(z);
+  try{if(localStorage.getItem(NY_GAL_LS)==='1')nyGalSetClosed(true)}catch(e){}
+  // narx o'zgarsa (autoSave chaqiriladi) — galereya avtomatik yangilanadi
+  if(typeof window.autoSave==='function'&&!window.autoSave.__ny){
+    const orig=window.autoSave;
+    window.autoSave=function(){const r=orig.apply(this,arguments);nyGalSchedule();return r};
+    window.autoSave.__ny=true;
+  }
+  nyGalSchedule(300);
+}
+function nyGalSetClosed(c){
+  const g=document.getElementById('nyGallery');g.classList.toggle('closed',c);
+  document.getElementById('nygToggle').textContent=c?'Ko‘rsatish':'Yashirish';
+  try{localStorage.setItem(NY_GAL_LS,c?'1':'0')}catch(e){}
+  if(!c)nyGalSchedule(50);
+}
+function nyGalToggle(){nyGalSetClosed(!document.getElementById('nyGallery').classList.contains('closed'))}
+function nyGalSchedule(ms){clearTimeout(nyGalTimer);nyGalTimer=setTimeout(nyGalRefresh,ms==null?900:ms)}
+async function nyGalRefresh(){
+  const g=document.getElementById('nyGallery');if(!g||g.classList.contains('closed'))return;
+  if(nyGalBusy){nyGalAgain=true;return}
+  nyGalBusy=true;
+  const list=document.getElementById('nygList'),msg=document.getElementById('nygMsg');
+  try{
+    const items=[];
+    for(const b of BRANDS){for(const im of await nyRenderBrand(b))items.push(im)}
+    nyGalUrls.forEach(u=>URL.revokeObjectURL(u));nyGalUrls=[];
+    list.innerHTML='';
+    items.forEach(im=>{
+      const u=URL.createObjectURL(im.blob);nyGalUrls.push(u);
+      const d=document.createElement('div');d.className='nyg-item';
+      const img=document.createElement('img');img.src=u;img.alt=im.name;img.loading='lazy';
+      img.onclick=()=>{const z=document.getElementById('nyZoom');z.querySelector('img').src=u;z.style.display='flex'};
+      const bt=document.createElement('button');bt.className='b-gold dl';bt.textContent='⬇ PNG';bt.onclick=()=>nySave(im);
+      d.append(img,bt);list.appendChild(d);
+    });
+    msg.textContent=items.length?'':'Narxi kiritilgan model yo‘q.';
+    msg.style.display=items.length?'none':'';
+  }catch(e){console.error(e);msg.style.display='';msg.textContent='✕ Rasm tayyorlanmadi: '+(e.message||e)}
+  nyGalBusy=false;
+  if(nyGalAgain){nyGalAgain=false;nyGalSchedule(200)}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',nyGalInit);else nyGalInit();
