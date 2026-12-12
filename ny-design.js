@@ -30,7 +30,8 @@ function nyName(brand,name){
 }
 function nyRows(brand){
   const noUsd=(brand==='NOUTBUK'||brand==='PLANSHET');
-  return data[brand].filter(r=>(+r[1]||0)>=10000).map(   // 1, 2 kabi "narx yo'q" qatorlar chiqmasin([model,price,usd])=>{
+  // 1, 2 kabi "narx yo'q" qatorlar chiqmasin
+  return data[brand].filter(r=>(+r[1]||0)>=10000).map(([model,price,usd])=>{
     const u=parseInt(String(usd||'').replace(/\D/g,''))||0;
     const usdVal=u>0?u:Math.round(price/KURS);
     return {name:nyName(brand,model),cash:fmt(price),usd:noUsd?'':'$'+fmt(usdVal),oy6:fmt(m6(price)),oy12:fmt(m12(price))};
