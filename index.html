@@ -38,6 +38,7 @@
 
 <div class="toolbar">
   <input id="q" type="search" placeholder="🔍 Model qidirish..." aria-label="Model qidirish">
+  <button class="btn ghost" id="adminBtn" type="button">🔐 Admin</button>
   <button class="btn orange" id="pngBtn" type="button">🖼 PNG yuklab olish</button>
   <button class="btn teal" id="copyBtn" type="button">📋 Matnni nusxalash</button>
   <span class="pill" id="status">⏳ yuklanmoqda…</span>
@@ -53,6 +54,17 @@
   SSMART · Qarshi · 1 yil kafolat · <a href="tel:+998948080055">+998 94 808 00 55</a> · <a href="https://t.me/ssmart_uz" target="_blank" rel="noopener">Telegram</a>
   <div class="note">Narxlar kun davomida o'zgarishi mumkin. 6 oy = narx × <span id="k6"></span> / 6 · 12 oy = narx × <span id="k12"></span> / 12</div>
 </footer>
+<dialog id="adminDlg" class="dlg">
+  <form id="adminForm">
+    <h2>Admin kirishi</h2>
+    <input id="adminCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Kod" aria-label="Admin kodi" required>
+    <p class="err" id="adminErr"></p>
+    <div class="dlg-row">
+      <button class="btn ghost" type="button" id="adminCancel">Bekor</button>
+      <button class="btn teal" type="submit">Kirish</button>
+    </div>
+  </form>
+</dialog>
 <link rel="modulepreload" href="/common.js">
 <script type="module" src="/app.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">

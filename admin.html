@@ -20,8 +20,7 @@
 <section id="loginBox" class="login" hidden>
   <h1>Admin kirishi</h1>
   <form id="loginForm">
-    <label>Login <input id="login" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
-    <label>Parol <input id="pass" type="password" autocomplete="current-password" required></label>
+    <label>Kod <input id="code" type="password" inputmode="numeric" autocomplete="off" required></label>
     <button class="btn teal" type="submit">Kirish</button>
     <p class="err" id="loginErr"></p>
   </form>
@@ -59,7 +58,6 @@
   </main>
 </section>
 <link rel="modulepreload" href="/common.js">
-<link rel="modulepreload" href="/cloud.js">
 <script type="module" src="/admin.js"></script>
 </body>
 </html>

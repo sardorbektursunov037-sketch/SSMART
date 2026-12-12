@@ -91,3 +91,19 @@ $("pngBtn").addEventListener("click", async () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 });
+
+/* ---------- Admin: kod bilan kirish ---------- */
+const dlg = $("adminDlg");
+$("adminBtn").addEventListener("click", () => { $("adminErr").textContent = ""; $("adminCode").value = ""; dlg.showModal(); $("adminCode").focus(); });
+$("adminCancel").addEventListener("click", () => dlg.close());
+$("adminForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const code = $("adminCode").value.trim();
+  try {
+    const r = await fetch("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok || !out.ok) throw new Error(out.error || "Kod noto'g'ri");
+    sessionStorage.setItem("ssmart_admin_code", code);
+    location.href = "/admin";
+  } catch (err) { $("adminErr").textContent = err.message; $("adminCode").select(); }
+});

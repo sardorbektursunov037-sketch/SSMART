@@ -1,36 +1,46 @@
-import { state, BRANDS, BRAND_LABEL, fmt, m6, m12, el, renderBrandPng, toast } from "/common.js";
-import { app, watchPrices, savePrices, loginToEmail, LOGIN_DOMAIN } from "/cloud.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { state, BRANDS, BRAND_LABEL, fmt, m6, m12, el, renderBrandPng, toast, fetchPrices, buildPayload } from "/common.js";
 
-const auth = getAuth(app);
 const $ = id => document.getElementById(id);
-let active = "SAMSUNG", dirty = false, remotePending = false, unsub = null;
+const CODE_KEY = "ssmart_admin_code";
+let active = "SAMSUNG", dirty = false;
 
-/* ---------- Kirish / chiqish ---------- */
-onAuthStateChanged(auth, user => {
-  $("loginBox").hidden = !!user;
-  $("panel").hidden = !user;
-  $("who").textContent = user ? user.email.replace("@" + LOGIN_DOMAIN, "") : "";
-  if (user && !unsub) unsub = watchPrices(onRemote, err => setState("⚠ " + (err.code || "ulanmadi"), "bad"));
-});
+/* ---------- Kirish: 5566 kodi ---------- */
+async function tryLogin(code) {
+  const r = await fetch("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok || !out.ok) throw new Error(out.error || "Kod noto'g'ri");
+  sessionStorage.setItem(CODE_KEY, code);
+  $("loginBox").hidden = true; $("panel").hidden = false;
+  if (!out.kv) setState("⚠ Cloudflare'da NARX (KV) ulanmagan — saqlab bo'lmaydi", "bad");
+  await loadPrices();
+}
+function showLogin(msg) {
+  $("loginBox").hidden = false; $("panel").hidden = true;
+  $("loginErr").textContent = msg || ""; $("code").focus();
+}
 
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
-  $("loginErr").textContent = "";
-  try { await signInWithEmailAndPassword(auth, loginToEmail($("login").value), $("pass").value); $("pass").value = ""; }
-  catch (err) { $("loginErr").textContent = "Login yoki parol xato"; }
+  try { await tryLogin($("code").value.trim()); $("code").value = ""; }
+  catch (err) { $("loginErr").textContent = err.message; }
 });
 $("logoutBtn").addEventListener("click", () => {
   if (dirty && !confirm("Saqlanmagan o'zgarishlar bor. Baribir chiqasizmi?")) return;
-  dirty = false; signOut(auth); location.reload();
+  dirty = false; sessionStorage.removeItem(CODE_KEY); location.href = "/";
 });
 
-/* ---------- Bulutdan kelgan ma'lumot ---------- */
-function onRemote() {
-  if (dirty) { remotePending = true; setState("⚠ Boshqa joyda o'zgardi — saqlasangiz ustidan yoziladi", "warn"); return; }
-  $("kurs").value = state.kurs; $("k6").value = state.k6; $("k12").value = state.k12;
-  setState("✓ Sinxron", "ok");
-  renderAll();
+const saved = sessionStorage.getItem(CODE_KEY);
+if (saved) tryLogin(saved).catch(() => { sessionStorage.removeItem(CODE_KEY); showLogin(); });
+else showLogin();
+
+/* ---------- Narxlarni yuklash ---------- */
+async function loadPrices() {
+  try {
+    await fetchPrices();
+    $("kurs").value = state.kurs; $("k6").value = state.k6; $("k12").value = state.k12;
+    if (!$("saveState").classList.contains("bad")) setState("✓ Yuklandi", "ok");
+    renderAll();
+  } catch (e) { setState("⚠ Narxlarni yuklab bo'lmadi", "bad"); }
 }
 
 function setState(t, cls) { $("saveState").textContent = t; $("saveState").className = "pill " + (cls || ""); }
@@ -115,13 +125,17 @@ $("saveBtn").addEventListener("click", async () => {
   BRANDS.forEach(b => { state.data[b] = state.data[b].filter(r => r[0].trim()); state.data[b].forEach(r => r[0] = r[0].trim()); });
   $("saveBtn").disabled = true; setState("⏳ Saqlanmoqda…");
   try {
-    await savePrices();
-    dirty = false; remotePending = false;
+    const r = await fetch("/api/save", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: sessionStorage.getItem(CODE_KEY), payload: buildPayload() }) });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok || !out.ok) throw new Error(out.error || "HTTP " + r.status);
+    state.ts = out.ts;
+    dirty = false;
     setState("✓ Saqlandi " + new Date().toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" }), "ok");
     toast("✓ Narxlar saqlandi"); renderAll();
   } catch (err) {
     $("saveBtn").disabled = false;
-    setState("✕ Saqlanmadi: " + (err.code || err.message), "bad");
+    setState("✕ Saqlanmadi: " + err.message, "bad");
   }
 });
 
@@ -147,8 +161,7 @@ $("sendBtn").addEventListener("click", async () => {
     const fd = new FormData();
     for (const b of brands) fd.append("photo", await renderBrandPng(b), b.toLowerCase() + ".png");
     fd.append("caption", $("caption").value);
-    const token = await auth.currentUser.getIdToken();
-    const res = await fetch("/api/telegram", { method: "POST", headers: { Authorization: "Bearer " + token }, body: fd });
+    const res = await fetch("/api/telegram", { method: "POST", headers: { "x-admin-code": sessionStorage.getItem(CODE_KEY) }, body: fd });
     const out = await res.json().catch(() => ({}));
     if (!res.ok || !out.ok) throw new Error(out.error || "HTTP " + res.status);
     toast("✓ Telegramga yuborildi");
