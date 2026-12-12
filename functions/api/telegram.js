@@ -1,65 +1,34 @@
 // Cloudflare Pages Function: POST /api/telegram
 // Bot tokeni faqat shu yerda (server muhit o'zgaruvchisida) turadi — saytda ko'rinmaydi.
 // Kerakli sozlamalar (Cloudflare → Pages → Settings → Variables and Secrets):
-//   TG_BOT_TOKEN   (secret)  — @BotFather bergan token
-//   TG_CHAT_ID               — kanal yoki guruh ID (masalan -100... yoki @ssmart_uz)
-//   ADMIN_EMAILS             — yuborishga ruxsat berilgan emaillar, vergul bilan
-//   FIREBASE_PROJECT_ID      — ssmart-bfa9b
+//   TG_BOT_TOKEN   (secret)  — @BotFather bergan token (YAGONA majburiy sozlama)
+//   TG_CHAT_ID     (ixtiyoriy) — bo'lmasa, bot turgan guruh avtomatik topiladi
+//   ADMIN_CODE     (ixtiyoriy) — admin kodi, standart: 5566
 
-const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
-let jwksCache = { keys: null, exp: 0 };
+import { json, checkCode } from "../_admin.js";
 
-const json = (obj, status = 200) =>
-  new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json" } });
-
-function b64urlToBytes(s) {
-  s = s.replace(/-/g, "+").replace(/_/g, "/");
-  while (s.length % 4) s += "=";
-  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
-}
-
-async function getKeys() {
-  if (jwksCache.keys && Date.now() < jwksCache.exp) return jwksCache.keys;
-  const r = await fetch(JWKS_URL);
-  const { keys } = await r.json();
-  const m = /max-age=(\d+)/.exec(r.headers.get("cache-control") || "");
-  jwksCache = { keys, exp: Date.now() + (m ? Number(m[1]) * 1000 : 3600e3) };
-  return keys;
-}
-
-// Firebase ID tokenini tekshirish (RS256)
-async function verifyFirebaseToken(token, projectId) {
-  const parts = token.split(".");
-  if (parts.length !== 3) throw new Error("bad token");
-  const header = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[0])));
-  const payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[1])));
-  if (header.alg !== "RS256") throw new Error("bad alg");
-  const jwk = (await getKeys()).find(k => k.kid === header.kid);
-  if (!jwk) throw new Error("unknown key");
-  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64urlToBytes(parts[2]),
-    new TextEncoder().encode(parts[0] + "." + parts[1]));
-  if (!ok) throw new Error("bad signature");
-  const now = Math.floor(Date.now() / 1000);
-  if (payload.aud !== projectId || payload.iss !== "https://securetoken.google.com/" + projectId) throw new Error("bad audience");
-  if (!(payload.exp > now) || !(payload.iat <= now + 60)) throw new Error("expired");
-  return payload;
+// TG_CHAT_ID berilmagan bo'lsa: bot admin bo'lgan guruhni o'zi topadi
+// (botga oxirgi 24 soatda guruhdan kelgan xabarlar ichidan eng oxirgisi).
+async function findGroupChatId(api) {
+  const r = await fetch(api + "getUpdates?allowed_updates=" +
+    encodeURIComponent(JSON.stringify(["message", "my_chat_member", "chat_member"])));
+  const out = await r.json().catch(() => ({}));
+  if (!out.ok) return null;
+  for (const u of (out.result || []).reverse()) {
+    const chat = (u.message || u.my_chat_member || u.chat_member || {}).chat;
+    if (chat && (chat.type === "group" || chat.type === "supergroup")) return chat.id;
+  }
+  return null;
 }
 
 export async function onRequestPost({ request, env }) {
-  const { TG_BOT_TOKEN, TG_CHAT_ID, ADMIN_EMAILS } = env;
-  const FIREBASE_PROJECT_ID = env.FIREBASE_PROJECT_ID || "ssmart-bfa9b";
-  if (!TG_BOT_TOKEN || !TG_CHAT_ID || !ADMIN_EMAILS || !FIREBASE_PROJECT_ID)
-    return json({ ok: false, error: "Server sozlanmagan (TG_BOT_TOKEN / TG_CHAT_ID / ADMIN_EMAILS)" }, 500);
+  const { TG_BOT_TOKEN } = env;
+  if (!TG_BOT_TOKEN)
+    return json({ ok: false, error: "Server sozlanmagan: Cloudflare'da TG_BOT_TOKEN yo'q" }, 500);
 
-  // 1) Kim yuboryapti — faqat admin
-  const auth = request.headers.get("authorization") || "";
-  let user;
-  try { user = await verifyFirebaseToken(auth.replace(/^Bearer\s+/i, ""), FIREBASE_PROJECT_ID); }
-  catch (e) { return json({ ok: false, error: "Ruxsat yo'q" }, 401); }
-  const admins = ADMIN_EMAILS.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
-  if (!user.email || !admins.includes(String(user.email).toLowerCase()))
-    return json({ ok: false, error: "Bu akkauntga ruxsat yo'q" }, 403);
+  // 1) Faqat admin (kod 5566)
+  const bad = await checkCode(request, env, request.headers.get("x-admin-code"));
+  if (bad) return bad;
 
   // 2) Rasmlarni qabul qilish
   const form = await request.formData();
@@ -70,6 +39,9 @@ export async function onRequestPost({ request, env }) {
 
   // 3) Telegramga yuborish
   const api = "https://api.telegram.org/bot" + TG_BOT_TOKEN + "/";
+  const TG_CHAT_ID = env.TG_CHAT_ID || await findGroupChatId(api);
+  if (!TG_CHAT_ID)
+    return json({ ok: false, error: "Guruh topilmadi: guruhga biror xabar yozing va qayta bosing" }, 400);
   const tg = new FormData();
   tg.append("chat_id", TG_CHAT_ID);
   let method;
@@ -87,7 +59,7 @@ export async function onRequestPost({ request, env }) {
   const r = await fetch(api + method, { method: "POST", body: tg });
   const out = await r.json().catch(() => ({}));
   if (!out.ok) return json({ ok: false, error: "Telegram: " + (out.description || r.status) }, 502);
-  return json({ ok: true });
+  return json({ ok: true, chat_id: TG_CHAT_ID });
 }
 
 export const onRequest = () => json({ ok: false, error: "Faqat POST" }, 405);
