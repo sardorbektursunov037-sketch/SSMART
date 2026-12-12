@@ -52,7 +52,7 @@ export async function onRequestPost({ request, env }) {
   const photos = form.getAll("photo").filter(f => typeof f === "object" && f.size > 0);
   const { caption, entities } = buildCaption(String(form.get("caption") || "").slice(0, 700));
   if (!photos.length || photos.length > 10) return json({ ok: false, error: "1–10 ta rasm kerak" }, 400);
-  for (const p of photos) if (p.size > 10 * 1024 * 1024 || !/^image\/png$/.test(p.type)) return json({ ok: false, error: "Faqat PNG, 10 MB gacha" }, 400);
+  for (const p of photos) if (p.size > 10 * 1024 * 1024 || !/^image\/(png|jpeg)$/.test(p.type)) return json({ ok: false, error: "Faqat PNG/JPEG, 10 MB gacha" }, 400);
 
   // 3) Telegramga yuborish
   const api = "https://api.telegram.org/bot" + TG_BOT_TOKEN + "/";
@@ -62,7 +62,7 @@ export async function onRequestPost({ request, env }) {
   let method;
   if (photos.length === 1) {
     method = "sendPhoto";
-    tg.append("photo", photos[0], "ssmart.png");
+    tg.append("photo", photos[0], photos[0].name || "ssmart.jpg");
     tg.append("caption", caption);
     tg.append("caption_entities", JSON.stringify(entities));
   } else {
@@ -70,7 +70,7 @@ export async function onRequestPost({ request, env }) {
     tg.append("media", JSON.stringify(photos.map((_, i) => ({
       type: "photo", media: "attach://p" + i, ...(i === 0 ? { caption, caption_entities: entities } : {})
     }))));
-    photos.forEach((p, i) => tg.append("p" + i, p, "p" + i + ".png"));
+    photos.forEach((p, i) => tg.append("p" + i, p, p.name || "p" + i + ".jpg"));
   }
   const r = await fetch(api + method, { method: "POST", body: tg });
   const out = await r.json().catch(() => ({}));
