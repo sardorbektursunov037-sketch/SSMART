@@ -32,3 +32,39 @@
 .tg-fixed{white-space:pre-line;font-size:12px;color:#475569;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:10px 12px;margin:-4px 0 14px;line-height:1.5}
 .tg-brands label.all{background:#0f766e;color:#fff;font-weight:700}
 .ed-title{font-size:17px;margin:18px 0 8px;color:#0f172a}
+
+/* ===== Narx muharriri — PNG'dagi Yangi yil dizayni (ny-bg.png) ===== */
+#editor{display:flex;flex-direction:column;gap:22px}
+.nye{max-width:1300px;margin:0 auto;width:100%;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(11,37,69,.25);font-family:Inter,"Segoe UI",Arial,sans-serif}
+.nye-head{position:relative;aspect-ratio:1300/192;background:url(/ny-bg.png) top center/100% auto no-repeat}
+.nye-date{position:absolute;left:83.4%;width:13.5%;top:18.2%;height:18.8%;display:flex;align-items:center;justify-content:center;color:#fff4e2;font-weight:800;letter-spacing:.14em;font-size:clamp(9px,1.45vw,19px)}
+.nye-body{background:linear-gradient(180deg,#e6f0f6,#f1f7fa 40%,#eaf2f7);padding:1.2% 1.15% 1%}
+.nye-chip{display:inline-flex;align-items:center;gap:12px;margin:0 0 10px;padding:6px 16px 6px 12px;border-radius:7px;background:linear-gradient(90deg,#c9a24f,#e8cf8c 45%,#f4f7f8 46%);border:1px solid #d8bd7a;font-size:13px}
+.nye-chip b{color:#1d4f4a;letter-spacing:1px;min-width:70px}
+.nye-chip span{color:#59787b;font-weight:600;letter-spacing:.5px}
+.nye-row{display:grid;grid-template-columns:443fr 827fr;gap:4px;margin-bottom:6px}
+.nye-m,.nye-pr{min-height:42px;border-radius:8px;border:1px solid #d7e2ea;background:linear-gradient(180deg,#fff,#f1f6f9);box-shadow:0 1px 3px rgba(15,40,60,.08)}
+.nye-m{display:flex;align-items:center;gap:4px;padding:0 6px 0 4px}
+.nye-pr{display:grid;grid-template-columns:260fr 143fr 218fr 202fr;border-color:#dcc58f}
+.nye-pr.alt{background:linear-gradient(180deg,#fdf3dc,#f8e9c6)}
+.nye-c{display:flex;align-items:center;justify-content:flex-end;font-size:15px;white-space:nowrap}
+.nye-c+.nye-c{border-left:1px solid #d9bf85}
+.nye-c.p{padding-right:5.7%}.nye-c.u{padding-right:6.1%}.nye-c.n6{padding-right:6.6%}.nye-c.n12{padding-right:2.1%}
+.nye-c.u{color:#305c54;font-weight:500}.nye-c.n6{color:#1f3f4b;font-weight:500}.nye-c.n12{color:#214447;font-weight:500}
+.nye input{border:1px solid transparent;background:transparent;font:inherit;border-radius:6px;padding:7px 8px;min-width:0}
+.nye input:hover{border-color:#cbd8e2;background:rgba(255,255,255,.7)}
+.nye input:focus{outline:none;border-color:#c9a24f;background:#fff;box-shadow:0 0 0 3px rgba(201,162,79,.25)}
+.nye .nye-name{flex:1;color:#071521;font-weight:500;font-size:15px}
+.nye .nye-price{width:100%;text-align:right;color:#9a6631;font-weight:700;font-size:16px}
+.nye-act{display:flex;gap:3px;opacity:.55;transition:opacity .15s}
+.nye-row:hover .nye-act,.nye-act:focus-within{opacity:1}
+.nye .ib{width:26px;height:26px;font-size:12px;border-color:#d7e2ea}
+.nye-add{margin:6px 0 2px;border:1px dashed #c9a24f;background:#fffaf0;color:#7a5a1f;font:700 13px Inter,sans-serif;border-radius:8px;padding:9px 16px;cursor:pointer}
+.nye-add:hover{background:#fdf0d2}
+.nye-foot{aspect-ratio:1300/54;background:url(/ny-bg.png) bottom center/100% auto no-repeat}
+@media (max-width:720px){
+  .nye-row{grid-template-columns:1fr}
+  .nye-pr{min-height:38px}
+  .nye-c{font-size:13px}
+  .nye-act{opacity:1}
+}

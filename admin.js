@@ -1,4 +1,4 @@
-import { state, BRANDS, BRAND_LABEL, fmt, m6, m12, el, toast, fetchPrices, buildPayload } from "/common.js?v=20261212b";
+import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, toast, fetchPrices, buildPayload } from "/common.js?v=20261212b";
 
 import { nyRenderBrands } from "/ny.js?v=20261212b";
 
@@ -59,41 +59,45 @@ function renderTabs() {
   }, b === "ALL" ? "⚡ Hammasi (" + total + ")" : BRAND_LABEL[b] + " (" + state.data[b].length + ")")));
 }
 
-/* Bitta brend jadvali. "Hammasi" bo'limida hamma brendlar ketma-ket chiqadi */
-function brandEditor(brand, withTitle) {
+/* Bitta brend kartasi — PNG'dagi Yangi yil dizayni bilan bir xil (ny-bg.png bo'laklari).
+   "Hammasi" bo'limida hamma brendlar ketma-ket chiqadi */
+function brandEditor(brand) {
   const rows = state.data[brand];
-  const tb = el("tbody");
+  const body = el("div", { class: "nye-body" },
+    el("div", { class: "nye-chip" }, el("b", null, brand), el("span", null, rows.length + " TA MODEL")));
   rows.forEach((r, i) => {
-    const calc6 = el("td", { class: "calc" }, fmt(m6(r[1])));
-    const calc12 = el("td", { class: "calc" }, fmt(m12(r[1])));
-    const name = el("input", { value: r[0], "aria-label": "Model nomi" });
+    const usd = el("div", { class: "nye-c u" }, r[1] ? "$" + usdOf(r[1]) : "");
+    const c6 = el("div", { class: "nye-c n6" }, r[1] ? fmt(m6(r[1])) : "");
+    const c12 = el("div", { class: "nye-c n12" }, r[1] ? fmt(m12(r[1])) : "");
+    const name = el("input", { class: "nye-name", value: r[0], "aria-label": "Model nomi" });
     name.addEventListener("input", () => { r[0] = name.value; markDirty(); });
-    const price = el("input", { class: "price", inputmode: "numeric", value: r[1] ? fmt(r[1]) : "", placeholder: "0", "aria-label": "Narx" });
+    const price = el("input", { class: "nye-price", inputmode: "numeric", value: r[1] ? fmt(r[1]) : "", placeholder: "0", "aria-label": "Narx" });
     price.addEventListener("input", () => {
       r[1] = Number(price.value.replace(/\D/g, "")) || 0;
-      calc6.textContent = fmt(m6(r[1])); calc12.textContent = fmt(m12(r[1]));
+      usd.textContent = r[1] ? "$" + usdOf(r[1]) : "";
+      c6.textContent = r[1] ? fmt(m6(r[1])) : ""; c12.textContent = r[1] ? fmt(m12(r[1])) : "";
       markDirty();
     });
     price.addEventListener("blur", () => { price.value = r[1] ? fmt(r[1]) : ""; });
-    tb.append(el("tr", null,
-      el("td", null, name), el("td", null, price), calc6, calc12,
-      el("td", { class: "act" },
-        el("button", { type: "button", class: "ib", title: "Yuqoriga", onclick: () => move(brand, i, -1) }, "↑"),
-        el("button", { type: "button", class: "ib", title: "Pastga", onclick: () => move(brand, i, 1) }, "↓"),
-        el("button", { type: "button", class: "ib del", title: "O'chirish", onclick: () => del(brand, i) }, "✕"))));
+    body.append(el("div", { class: "nye-row" },
+      el("div", { class: "nye-m" }, name,
+        el("span", { class: "nye-act" },
+          el("button", { type: "button", class: "ib", title: "Yuqoriga", onclick: () => move(brand, i, -1) }, "↑"),
+          el("button", { type: "button", class: "ib", title: "Pastga", onclick: () => move(brand, i, 1) }, "↓"),
+          el("button", { type: "button", class: "ib del", title: "O'chirish", onclick: () => del(brand, i) }, "✕"))),
+      el("div", { class: "nye-pr" + (i % 2 ? " alt" : "") },
+        el("div", { class: "nye-c p" }, price), usd, c6, c12)));
   });
-  return el("section", { class: "ed-brand", "data-b": brand },
-    withTitle ? el("h2", { class: "ed-title" }, BRAND_LABEL[brand]) : null,
-    el("div", { class: "tw ed" }, el("table", null,
-      el("thead", null, el("tr", null, el("th", null, "Model"), el("th", { class: "r" }, "Naqd narx (so'm)"),
-        el("th", { class: "r" }, "6 oy / oy"), el("th", { class: "r" }, "12 oy / oy"), el("th", null, ""))),
-      tb)),
-    el("button", { type: "button", class: "btn teal add", onclick: () => addRow(brand) }, "＋ " + BRAND_LABEL[brand] + " modeli qo'shish"));
+  body.append(el("button", { type: "button", class: "nye-add", onclick: () => addRow(brand) }, "＋ " + BRAND_LABEL[brand] + " modeli qo'shish"));
+  return el("section", { class: "nye", "data-b": brand },
+    el("div", { class: "nye-head" }, el("span", { class: "nye-date" }, dateStr(state.ts))),
+    body,
+    el("div", { class: "nye-foot" }));
 }
 
 function renderEditor() {
   const list = active === "ALL" ? BRANDS : [active];
-  $("editor").replaceChildren(...list.map(b => brandEditor(b, active === "ALL")));
+  $("editor").replaceChildren(...list.map(b => brandEditor(b)));
 }
 
 function move(brand, i, d) {
@@ -107,7 +111,7 @@ function del(brand, i) {
 }
 function addRow(brand) {
   state.data[brand].push(["Yangi model", 0, ""]); markDirty(); renderAll();
-  const inputs = $("editor").querySelectorAll('section[data-b="' + brand + '"] tbody tr:last-child input');
+  const inputs = $("editor").querySelectorAll('section[data-b="' + brand + '"] .nye-row:last-of-type input');
   inputs[0].focus(); inputs[0].select();
 }
 
