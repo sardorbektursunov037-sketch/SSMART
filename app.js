@@ -18,20 +18,24 @@ function renderTabs() {
 
 function table(brand, rows) {
   const tb = el("tbody");
+  tb.append(el("tr", { class: "brand-row" }, el("td", { colspan: "5" },
+    el("span", { class: "bn" }, BRAND_LABEL[brand].toUpperCase()), el("span", { class: "bc" }, rows.length + " TA MODEL"))));
   rows.forEach(r => tb.append(el("tr", null,
     el("td", { class: "m" }, r[0]),
     el("td", { class: "p" }, fmt(r[1])),
     el("td", { class: "u" }, "$" + usdOf(r[1])),
-    el("td", { class: "n" }, fmt(m6(r[1]))),
-    el("td", { class: "n" }, fmt(m12(r[1])))
+    el("td", { class: "n n6" }, fmt(m6(r[1]))),
+    el("td", { class: "n n12" }, fmt(m12(r[1])))
   )));
   return el("section", { class: "card b-" + brand.toLowerCase() },
-    el("div", { class: "card-h" }, el("h2", null, BRAND_LABEL[brand]), el("span", { class: "pill" }, "1 yil kafolat")),
+    el("h2", { class: "sr" }, BRAND_LABEL[brand]),
     el("div", { class: "tw" }, el("table", null,
       el("thead", null, el("tr", null,
-        el("th", null, "Model"), el("th", { class: "r" }, "Naqd narxi"), el("th", { class: "r" }, "USD"),
-        el("th", { class: "r" }, "6 oylik / oy"), el("th", { class: "r" }, "12 oylik / oy"))),
-      tb)));
+        el("th", { class: "hm" }, "Model"), el("th", { class: "r hp" }, "Naqd narxi"), el("th", { class: "r hu" }, "USD"),
+        el("th", { class: "r h6" }, "6 oy / oy"), el("th", { class: "r h12" }, "12 oy / oy"))),
+      tb,
+      el("tfoot", null, el("tr", null, el("td", { colspan: "5" }, el("div", { class: "ft" },
+        el("span", null, "Qarshi · t.me/ssmart_uz"), el("span", { class: "fk" }, "1 yil kafolat"))))))));
 }
 
 function render() {

@@ -177,7 +177,7 @@ $("sendBtn").addEventListener("click", async () => {
   if (dirty) return toast("Avval o'zgarishlarni saqlang");
   const btn = $("sendBtn"); btn.disabled = true; btn.textContent = "⏳ Tayyorlanmoqda…";
   try {
-    const images = await nyRenderBrands(brands);
+    const images = await nyRenderBrands(brands, true);
     if (!images.length) throw new Error("Yuborish uchun model topilmadi");
     if (images.length > 10) throw new Error(images.length + " ta rasm chiqdi — bir martada ko'pi bilan 10 ta");
     if (!confirm(images.length + " ta rasm guruhga yuborilsinmi?")) throw new Error("bekor qilindi");

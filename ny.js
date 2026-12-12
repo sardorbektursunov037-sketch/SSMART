@@ -168,15 +168,15 @@ async function nyRenderPage(brand,rows,total,dateStr){
 }
 
 /* ---- brend bo'yicha barcha rasmlar (10 tadan) ---- */
-async function nyRenderBrand(brand){
+async function nyRenderBrand(brand,jpeg){
   const rows=nyRows(brand);if(!rows.length)return [];
   const dateStr=nyDate(),out=[];
   const pages=Math.ceil(rows.length/NY_PER_PAGE);
   for(let p=0;p<pages;p++){
     const cv=await nyRenderPage(brand,rows.slice(p*NY_PER_PAGE,(p+1)*NY_PER_PAGE),rows.length,dateStr);
-    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const blob=await new Promise(r=>jpeg?cv.toBlob(r,'image/jpeg',0.93):cv.toBlob(r,'image/png'));
     const suffix=pages>1?'_'+(p+1):'';
-    out.push({name:brand+'_narxlar_'+dateStr+suffix+'.png',blob});
+    out.push({name:brand+'_narxlar_'+dateStr+suffix+(jpeg?'.jpg':'.png'),blob});
   }
   return out;
 }
@@ -190,9 +190,10 @@ function nySave(img){
 export { nyRenderBrand, nySave };
 
 /* ---- bir nechta brend: Telegram uchun (ko'pi bilan 10 ta rasm) ---- */
-export async function nyRenderBrands(brands) {
+// jpeg = true: Telegram uchun (PNG'dan 5-6 barobar yengil, tiniqligi bir xil — Telegram baribir JPEG qiladi)
+export async function nyRenderBrands(brands, jpeg) {
   const out = [];
-  for (const b of brands) out.push(...await nyRenderBrand(b));
+  for (const b of brands) out.push(...await nyRenderBrand(b, jpeg));
   return out;
 }
 

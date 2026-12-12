@@ -108,3 +108,33 @@ td.n{color:#334155;font-weight:500}
 #nyGallery{margin:14px 24px 18px}
 @media(min-width:1348px){#nyGallery{margin:14px auto 18px}}
 #nyZoom img{max-width:98vw;max-height:96vh}
+
+/* ===== Jadval: eski saytdagi ko'rinish ("oldingi saytda" rasmi) ===== */
+.top{background:linear-gradient(90deg,#f8fbff,#e3eefc 40%,#efe6fb 75%,#fcefe4);border-bottom:4px solid;border-image:linear-gradient(90deg,#6366f1,#14b8a6 35%,#a78bfa 70%,#f59e0b) 1}
+.date{color:#fff;background:#d97706;border:0;font-size:18px;letter-spacing:1px;padding:8px 22px}
+.sub{color:#64748b;letter-spacing:2.5px;text-transform:uppercase;font-size:12px}
+.tw,.b-xiaomi .tw,.b-honor .tw,.b-poco .tw,.b-apple .tw,.b-noutbuk .tw,.b-planshet .tw{border-left:0;border-radius:6px;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,42,.10)}
+thead tr{background:linear-gradient(90deg,#0b3b30,#0f5e4c 45%,#1e3a8a)}
+thead th{font-size:13px;letter-spacing:2.5px;font-weight:800;padding:20px 24px}
+th.hm{color:#fff}th.hp{color:#facc15}th.hu{color:#6ee7b7}th.h6{color:#7dd3fc}th.h12{color:#5eead4}
+tr.brand-row td{background:#e2e8f0;border-left:5px solid #94a3b8;padding:14px 32px}
+tr.brand-row .bn{font-weight:800;font-size:17px;letter-spacing:4px;color:#64748b}
+tr.brand-row .bc{font-weight:600;font-size:13px;letter-spacing:1px;color:#94a3b8;margin-left:22px}
+tbody tr:nth-child(odd):not(.brand-row){background:#f0f7f5}
+tbody tr:hover:not(.brand-row){background:#e6f4f1}
+td{padding:16px 24px;font-size:16px;border-top:1px solid #e2e8f0}
+td.m{font-weight:600;color:#1e293b}
+td.p{color:#b45309;font-size:19px;font-weight:800}
+td.u{color:#047857;font-weight:600}
+td.n6{color:#0369a1;font-weight:700}
+td.n12{color:#047857;font-weight:700}
+tfoot td{background:linear-gradient(90deg,#0b3b30,#0f5e4c 45%,#1e3a8a);color:#e2e8f0;font-weight:600;font-size:14px;padding:18px 24px;border:0}
+tfoot .ft{display:flex;justify-content:space-between;gap:12px}
+tfoot .fk{color:#5eead4;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+@media (max-width:720px){
+  tr.brand-row{display:block!important;padding:0!important}
+  tr.brand-row td{display:block;padding:12px 16px}
+  td.p{font-size:16px}
+  tfoot tr{display:block!important;padding:0!important}
+  tfoot td{display:block;padding:14px 16px;font-size:12px}
+}
