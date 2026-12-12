@@ -57,25 +57,33 @@ export async function onRequestPost({ request, env }) {
   // 3) Telegramga yuborish
   const api = "https://api.telegram.org/bot" + TG_BOT_TOKEN + "/";
   const TG_CHAT_ID = env.TG_CHAT_ID || DEFAULT_CHAT_ID;
-  const tg = new FormData();
-  tg.append("chat_id", TG_CHAT_ID);
-  let method;
-  if (photos.length === 1) {
-    method = "sendPhoto";
-    tg.append("photo", photos[0], photos[0].name || "ssmart.jpg");
-    tg.append("caption", caption);
-    tg.append("caption_entities", JSON.stringify(entities));
-  } else {
-    method = "sendMediaGroup";
-    tg.append("media", JSON.stringify(photos.map((_, i) => ({
-      type: "photo", media: "attach://p" + i, ...(i === 0 ? { caption, caption_entities: entities } : {})
-    }))));
-    photos.forEach((p, i) => tg.append("p" + i, p, p.name || "p" + i + ".jpg"));
+  const method = photos.length === 1 ? "sendPhoto" : "sendMediaGroup";
+  const send = async ents => {
+    const tg = new FormData();
+    tg.append("chat_id", TG_CHAT_ID);
+    if (photos.length === 1) {
+      tg.append("photo", photos[0], photos[0].name || "ssmart.jpg");
+      tg.append("caption", caption);
+      tg.append("caption_entities", JSON.stringify(ents));
+    } else {
+      tg.append("media", JSON.stringify(photos.map((_, i) => ({
+        type: "photo", media: "attach://p" + i, ...(i === 0 ? { caption, caption_entities: ents } : {})
+      }))));
+      photos.forEach((p, i) => tg.append("p" + i, p, p.name || "p" + i + ".jpg"));
+    }
+    const r = await fetch(api + method, { method: "POST", body: tg });
+    const out = await r.json().catch(() => ({}));
+    return { ok: !!out.ok, error: out.description || "HTTP " + r.status };
+  };
+  // Premium emoji (custom_emoji) Telegram'da hujjat hisoblanadi; bot ularni ishlata olmasa
+  // "DOCUMENT_INVALID" qaytadi — shunda oddiy emoji bilan qayta yuboriladi (havolalar qoladi).
+  let res = await send(entities), premium = true;
+  if (!res.ok && /DOCUMENT_INVALID|CUSTOM_EMOJI|EMOJI|entit/i.test(res.error)) {
+    premium = false;
+    res = await send(entities.filter(e => e.type !== "custom_emoji"));
   }
-  const r = await fetch(api + method, { method: "POST", body: tg });
-  const out = await r.json().catch(() => ({}));
-  if (!out.ok) return json({ ok: false, error: "Telegram: " + (out.description || r.status) }, 502);
-  return json({ ok: true, chat_id: TG_CHAT_ID });
+  if (!res.ok) return json({ ok: false, error: "Telegram: " + res.error }, 502);
+  return json({ ok: true, premium, chat_id: TG_CHAT_ID });
 }
 
 // GET /api/telegram (x-admin-code bilan) — tekshiruv: hech narsa yubormaydi.
