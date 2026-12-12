@@ -87,3 +87,24 @@ td.n{color:#334155;font-weight:500}
 .dlg-row{display:flex;gap:10px}
 .dlg-row .btn{flex:1}
 
+
+/* ===== Yangi yil narxlari bo'limi (eski saytdagidek) ===== */
+#nyGallery{margin:14px auto 18px;max-width:1300px;padding:14px;border-radius:16px;
+  background:linear-gradient(135deg,#0b2340,#15406a);box-shadow:0 6px 24px rgba(0,0,0,.18)}
+#nyGallery .nyg-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff;font-weight:800;font-size:17px}
+#nyGallery .nyg-head .sp{flex:1}
+#nyGallery button{border:0;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px}
+#nyGallery .b-gold{background:linear-gradient(90deg,#e7b95c,#c98b2c);color:#2a1600}
+#nyGallery .b-ghost{background:rgba(255,255,255,.14);color:#fff}
+#nyGallery .nyg-list{display:grid;grid-template-columns:1fr;gap:14px;margin-top:12px}
+@media(min-width:1100px){#nyGallery .nyg-list{grid-template-columns:1fr 1fr}}
+#nyGallery .nyg-item{position:relative}
+#nyGallery .nyg-item img{width:100%;display:block;border-radius:10px;cursor:zoom-in;background:#0b2340}
+#nyGallery .nyg-item .dl{display:block;margin:6px 0 0 auto}
+#nyGallery .nyg-msg{color:#cfe0f0;font-size:13px;margin-top:10px}
+#nyGallery.closed .nyg-list,#nyGallery.closed .nyg-msg{display:none}
+#nyZoom{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;cursor:zoom-out}
+#nyZoom img{max-width:98vw;max-height:96vh;border-radius:8px}
+#nyGallery{margin:14px 24px 18px}
+@media(min-width:1348px){#nyGallery{margin:14px auto 18px}}
+#nyZoom img{max-width:98vw;max-height:96vh}

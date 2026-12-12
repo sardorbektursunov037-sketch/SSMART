@@ -1,4 +1,5 @@
-import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, loadCache, fetchPrices, priceText, renderBrandPng, toast } from "/common.js";
+import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, loadCache, fetchPrices, priceText, toast } from "/common.js";
+import { nyGalInit, nyGalRefresh, nyDownload } from "/ny.js";
 
 let active = "ALL";
 const $ = id => document.getElementById(id);
@@ -54,13 +55,14 @@ function render() {
 function setStatus(t, cls) { $("status").textContent = t; $("status").className = "pill " + (cls || ""); }
 
 // 1) Oxirgi saqlangan narxlar darhol (ikkinchi kirishdan boshlab)
-if (loadCache()) { render(); setStatus("⟳ yangilanmoqda…"); }
+nyGalInit($("tabs"));
+if (loadCache()) { render(); nyGalRefresh(); setStatus("⟳ yangilanmoqda…"); }
 
 // 2) Yangi narxlarni olish (~3 KB) va har daqiqada tekshirish
 async function refresh() {
   try {
     const changed = await fetchPrices();
-    if (changed) render();
+    if (changed) { render(); nyGalRefresh(); }
     setStatus("✓ yangi", "ok");
   } catch (e) {
     setStatus(state.loaded ? "⚠ oflayn (oxirgi saqlangan)" : "⚠ ulanmadi", "bad");
@@ -80,16 +82,9 @@ $("copyBtn").addEventListener("click", async () => {
   catch (e) { toast("Nusxalab bo'lmadi"); }
 });
 
-$("pngBtn").addEventListener("click", async () => {
+$("pngBtn").addEventListener("click", () => {
   if (!state.loaded) return;
-  const brands = active === "ALL" ? visibleBrands() : [active];
-  toast("⏳ Rasm tayyorlanmoqda…");
-  for (const b of brands) {
-    const blob = await renderBrandPng(b);
-    const a = el("a", { href: URL.createObjectURL(blob), download: "ssmart-" + b.toLowerCase() + "-" + dateStr(state.ts) + ".png" });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }
+  nyDownload(active === "ALL" ? visibleBrands() : [active]);
 });
 
 /* ---------- Admin: kod bilan kirish ---------- */

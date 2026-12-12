@@ -1,4 +1,6 @@
-import { state, BRANDS, BRAND_LABEL, fmt, m6, m12, el, renderBrandPng, toast, fetchPrices, buildPayload } from "/common.js";
+import { state, BRANDS, BRAND_LABEL, fmt, m6, m12, el, toast, fetchPrices, buildPayload } from "/common.js";
+
+import { nyRenderBrands } from "/ny.js";
 
 const $ = id => document.getElementById(id);
 const CODE_KEY = "ssmart_admin_code";
@@ -165,22 +167,23 @@ function selectedBrands() { return [...$("tgBrands").querySelectorAll("input[val
 
 $("previewBtn").addEventListener("click", async () => {
   const pv = $("preview"); pv.replaceChildren();
-  for (const b of selectedBrands()) {
-    const blob = await renderBrandPng(b);
-    pv.append(el("img", { src: URL.createObjectURL(blob), alt: BRAND_LABEL[b] }));
-  }
+  for (const im of await nyRenderBrands(selectedBrands()))
+    pv.append(el("img", { src: URL.createObjectURL(im.blob), alt: im.name }));
 });
 
 $("sendBtn").addEventListener("click", async () => {
   const brands = selectedBrands();
   if (!brands.length) return toast("Brend tanlang");
   if (dirty) return toast("Avval o'zgarishlarni saqlang");
-  if (brands.length > 10) return toast("Bir martada ko'pi bilan 10 ta rasm");
-  if (!confirm(brands.length + " ta rasm kanalga yuborilsinmi?")) return;
-  const btn = $("sendBtn"); btn.disabled = true; btn.textContent = "⏳ Yuborilmoqda…";
+  const btn = $("sendBtn"); btn.disabled = true; btn.textContent = "⏳ Tayyorlanmoqda…";
   try {
+    const images = await nyRenderBrands(brands);
+    if (!images.length) throw new Error("Yuborish uchun model topilmadi");
+    if (images.length > 10) throw new Error(images.length + " ta rasm chiqdi — bir martada ko'pi bilan 10 ta");
+    if (!confirm(images.length + " ta rasm guruhga yuborilsinmi?")) throw new Error("bekor qilindi");
+    btn.textContent = "⏳ Yuborilmoqda…";
     const fd = new FormData();
-    for (const b of brands) fd.append("photo", await renderBrandPng(b), b.toLowerCase() + ".png");
+    for (const im of images) fd.append("photo", im.blob, im.name);
     fd.append("caption", $("caption").value);
     const res = await fetch("/api/telegram", { method: "POST", headers: { "x-admin-code": sessionStorage.getItem(CODE_KEY) }, body: fd });
     const out = await res.json().catch(() => ({}));
