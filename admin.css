@@ -29,3 +29,6 @@
   .ed td{display:table-cell}
   .ed table{min-width:520px}
 }
+.tg-fixed{white-space:pre-line;font-size:12px;color:#475569;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:10px 12px;margin:-4px 0 14px;line-height:1.5}
+.tg-brands label.all{background:#0f766e;color:#fff;font-weight:700}
+.ed-title{font-size:17px;margin:18px 0 8px;color:#0f172a}

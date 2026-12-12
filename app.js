@@ -12,7 +12,7 @@ function renderTabs() {
   list.forEach(b => tabs.append(el("button", {
     type: "button", class: "tab" + (b === active ? " on" : ""), "data-b": b,
     onclick: () => { active = b; render(); }
-  }, b === "ALL" ? "⚡ Barcha" : BRAND_LABEL[b])));
+  }, b === "ALL" ? "⚡ Hammasi" : BRAND_LABEL[b])));
 }
 
 function table(brand, rows) {

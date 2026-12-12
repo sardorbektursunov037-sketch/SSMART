@@ -2,7 +2,7 @@ import { state, BRANDS, BRAND_LABEL, fmt, m6, m12, el, renderBrandPng, toast, fe
 
 const $ = id => document.getElementById(id);
 const CODE_KEY = "ssmart_admin_code";
-let active = "SAMSUNG", dirty = false;
+let active = "ALL", dirty = false;
 
 /* ---------- Kirish: 5566 kodi ---------- */
 async function tryLogin(code) {
@@ -50,14 +50,16 @@ window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); 
 /* ---------- Muharrir ---------- */
 function renderTabs() {
   const tabs = $("tabs"); tabs.replaceChildren();
-  BRANDS.forEach(b => tabs.append(el("button", {
+  const total = BRANDS.reduce((n, b) => n + state.data[b].length, 0);
+  ["ALL", ...BRANDS].forEach(b => tabs.append(el("button", {
     type: "button", class: "tab" + (b === active ? " on" : ""),
     onclick: () => { active = b; renderAll(); }
-  }, BRAND_LABEL[b] + " (" + state.data[b].length + ")")));
+  }, b === "ALL" ? "⚡ Hammasi (" + total + ")" : BRAND_LABEL[b] + " (" + state.data[b].length + ")")));
 }
 
-function renderEditor() {
-  const rows = state.data[active];
+/* Bitta brend jadvali. "Hammasi" bo'limida hamma brendlar ketma-ket chiqadi */
+function brandEditor(brand, withTitle) {
+  const rows = state.data[brand];
   const tb = el("tbody");
   rows.forEach((r, i) => {
     const calc6 = el("td", { class: "calc" }, fmt(m6(r[1])));
@@ -74,42 +76,61 @@ function renderEditor() {
     tb.append(el("tr", null,
       el("td", null, name), el("td", null, price), calc6, calc12,
       el("td", { class: "act" },
-        el("button", { type: "button", class: "ib", title: "Yuqoriga", onclick: () => move(i, -1) }, "↑"),
-        el("button", { type: "button", class: "ib", title: "Pastga", onclick: () => move(i, 1) }, "↓"),
-        el("button", { type: "button", class: "ib del", title: "O'chirish", onclick: () => del(i) }, "✕"))));
+        el("button", { type: "button", class: "ib", title: "Yuqoriga", onclick: () => move(brand, i, -1) }, "↑"),
+        el("button", { type: "button", class: "ib", title: "Pastga", onclick: () => move(brand, i, 1) }, "↓"),
+        el("button", { type: "button", class: "ib del", title: "O'chirish", onclick: () => del(brand, i) }, "✕"))));
   });
-  $("editor").replaceChildren(
+  return el("section", { class: "ed-brand", "data-b": brand },
+    withTitle ? el("h2", { class: "ed-title" }, BRAND_LABEL[brand]) : null,
     el("div", { class: "tw ed" }, el("table", null,
       el("thead", null, el("tr", null, el("th", null, "Model"), el("th", { class: "r" }, "Naqd narx (so'm)"),
         el("th", { class: "r" }, "6 oy / oy"), el("th", { class: "r" }, "12 oy / oy"), el("th", null, ""))),
       tb)),
-    el("button", { type: "button", class: "btn teal add", onclick: addRow }, "＋ Model qo'shish"));
+    el("button", { type: "button", class: "btn teal add", onclick: () => addRow(brand) }, "＋ " + BRAND_LABEL[brand] + " modeli qo'shish"));
 }
 
-function move(i, d) {
-  const a = state.data[active], j = i + d;
+function renderEditor() {
+  const list = active === "ALL" ? BRANDS : [active];
+  $("editor").replaceChildren(...list.map(b => brandEditor(b, active === "ALL")));
+}
+
+function move(brand, i, d) {
+  const a = state.data[brand], j = i + d;
   if (j < 0 || j >= a.length) return;
   [a[i], a[j]] = [a[j], a[i]]; markDirty(); renderEditor();
 }
-function del(i) {
-  if (!confirm("“" + state.data[active][i][0] + "” o'chirilsinmi?")) return;
-  state.data[active].splice(i, 1); markDirty(); renderAll();
+function del(brand, i) {
+  if (!confirm("“" + state.data[brand][i][0] + "” o'chirilsinmi?")) return;
+  state.data[brand].splice(i, 1); markDirty(); renderAll();
 }
-function addRow() {
-  state.data[active].push(["Yangi model", 0, ""]); markDirty(); renderAll();
-  const inputs = $("editor").querySelectorAll("tbody tr:last-child input");
+function addRow(brand) {
+  state.data[brand].push(["Yangi model", 0, ""]); markDirty(); renderAll();
+  const inputs = $("editor").querySelectorAll('section[data-b="' + brand + '"] tbody tr:last-child input');
   inputs[0].focus(); inputs[0].select();
 }
 
+/* Telegram: "Hammasi" = faqat telefon brendlari (Noutbuk va Planshet kirmaydi) */
+const PHONE_BRANDS = ["SAMSUNG", "XIAOMI", "HONOR", "POCO", "APPLE"];
 function renderTg() {
   const box = $("tgBrands");
-  const checked = new Set([...box.querySelectorAll("input:checked")].map(i => i.value));
+  const old = box.querySelectorAll("input[value]:not(#tgAll)");
+  const checked = new Set([...box.querySelectorAll("input[value]:checked")].map(i => i.value));
   box.replaceChildren();
-  BRANDS.filter(b => state.data[b].some(r => r[1] > 0)).forEach(b => {
+  const brands = BRANDS.filter(b => state.data[b].some(r => r[1] > 0));
+  const all = el("input", { type: "checkbox", id: "tgAll" });
+  box.append(el("label", { class: "all" }, all, "📱 Hammasi (telefonlar)"));
+  const boxes = brands.map(b => {
     const cb = el("input", { type: "checkbox", value: b });
-    cb.checked = checked.size ? checked.has(b) : true;
+    cb.checked = old.length ? checked.has(b) : PHONE_BRANDS.includes(b);
     box.append(el("label", null, cb, BRAND_LABEL[b]));
+    return cb;
   });
+  const sync = () => { all.checked = boxes.every(cb => cb.checked === PHONE_BRANDS.includes(cb.value)); };
+  all.addEventListener("change", () => {
+    boxes.forEach(cb => cb.checked = all.checked && PHONE_BRANDS.includes(cb.value));
+  });
+  boxes.forEach(cb => cb.addEventListener("change", sync));
+  sync();
 }
 
 function renderAll() { renderTabs(); renderEditor(); renderTg(); }
@@ -140,7 +161,7 @@ $("saveBtn").addEventListener("click", async () => {
 });
 
 /* ---------- Telegram ---------- */
-function selectedBrands() { return [...$("tgBrands").querySelectorAll("input:checked")].map(i => i.value); }
+function selectedBrands() { return [...$("tgBrands").querySelectorAll("input[value]:checked")].map(i => i.value); }
 
 $("previewBtn").addEventListener("click", async () => {
   const pv = $("preview"); pv.replaceChildren();
