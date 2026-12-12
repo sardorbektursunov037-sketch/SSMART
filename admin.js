@@ -174,7 +174,6 @@ $("previewBtn").addEventListener("click", async () => {
 $("sendBtn").addEventListener("click", async () => {
   const brands = selectedBrands();
   if (!brands.length) return toast("Brend tanlang");
-  if (dirty) return toast("Avval o'zgarishlarni saqlang");
   const btn = $("sendBtn"); btn.disabled = true; btn.textContent = "⏳ Tayyorlanmoqda…";
   try {
     const images = await nyRenderBrands(brands, true);
