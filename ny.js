@@ -1,10 +1,10 @@
 // Yangi yil dizayni (eski saytdagi ny-design.js — o'zgarishsiz ko'chirildi).
-// Fon: /ny-bg.png. Natija 2x (2600 px) — Telegram'da ham tiniq.
-import { state, BRANDS, fmt, m6, m12, el, toast } from "/common.js?v=20261212e";
+// Fon: /ny-bg.png. Natija 3x (3900 px) — Telegram'da ham tiniq.
+import { state, BRANDS, fmt, m6, m12, el, toast } from "/common.js?v=20261217b";
 
 /* ================= YANGI YIL DIZAYNI (narx rasmi) =================
    Fon: ny-bg.png (dizayndan matnlari o'chirilgan toza nusxa, 1300x924).
-   Matnlar canvas'da Inter shriftida yoziladi, natija 2x (2600x1848).
+   Matnlar canvas'da Inter shriftida yoziladi, natija 3x (3900x2772).
    Koordinatalar make.py o'lchagan template.json dan olingan. */
 const NY_T={"size":[1300,924],"cap":15.5,"maxX":378,"hideBottom":866,"brand":{"box":[36,216,122,230],"area":[27,205,132,241],"color":"#1d4f4a"},"count":{"box":[150,218,265,229],"area":[142,205,276,241],"color":"#59787b"},"date":{"box":[1110,48,1234,61],"pill":[1084,35,1259,71]},"rows":[{"model":[34,274,296,292],"cash":[561,274,675,290],"usd":[771,272,811,291],"oy6":[947,274,1028,290],"oy12":[1187,274,1267,290],"card":[8,255,1292,310],"model_color":"#071521","cash_color":"#9a6631","usd_color":"#305c54","oy6_color":"#1f3f4b","oy12_color":"#214447"},{"model":[34,334,244,352],"cash":[561,335,676,351],"usd":[770,333,815,352],"oy6":[948,335,1028,351],"oy12":[1186,335,1269,351],"card":[8,316,1292,371],"model_color":"#071421","cash_color":"#9b662e","usd_color":"#375e50","oy6_color":"#223e49","oy12_color":"#254546"},{"model":[34,396,249,415],"cash":[561,396,675,412],"usd":[770,395,814,413],"oy6":[948,396,1029,412],"oy12":[1186,396,1268,412],"card":[8,377,1292,432],"model_color":"#071420","cash_color":"#986631","usd_color":"#305e54","oy6_color":"#1f3f4c","oy12_color":"#244348"},{"model":[34,456,251,474],"cash":[561,457,675,473],"usd":[769,454,815,473],"oy6":[947,457,1029,473],"oy12":[1188,457,1268,474],"card":[8,438,1292,493],"model_color":"#071422","cash_color":"#9d672f","usd_color":"#375d51","oy6_color":"#203f48","oy12_color":"#244345"},{"model":[34,517,291,536],"cash":[561,519,675,534],"usd":[770,517,815,535],"oy6":[929,518,1029,535],"oy12":[1186,518,1267,535],"card":[8,500,1292,555],"model_color":"#071521","cash_color":"#976632","usd_color":"#315d54","oy6_color":"#203f4c","oy12_color":"#214446"},{"model":[34,578,252,597],"cash":[561,580,676,595],"usd":[770,577,815,595],"oy6":[929,580,1029,596],"oy12":[1187,579,1269,596],"card":[8,561,1292,616],"model_color":"#081521","cash_color":"#9d662e","usd_color":"#345c52","oy6_color":"#203f49","oy12_color":"#254445"},{"model":[34,639,289,658],"cash":[563,641,675,657],"usd":[771,638,812,656],"oy6":[929,641,1029,657],"oy12":[1186,640,1267,657],"card":[8,622,1292,677],"model_color":"#071421","cash_color":"#986532","usd_color":"#315b53","oy6_color":"#20404e","oy12_color":"#254448"},{"model":[34,700,289,719],"cash":[562,702,675,718],"usd":[770,699,816,717],"oy6":[929,702,1030,718],"oy12":[1186,702,1268,718],"card":[8,683,1292,738],"model_color":"#091521","cash_color":"#9c672f","usd_color":"#345e51","oy6_color":"#214049","oy12_color":"#254446"},{"model":[34,761,283,780],"cash":[561,763,676,779],"usd":[769,761,815,780],"oy6":[929,762,1029,778],"oy12":[1188,762,1268,778],"card":[8,744,1292,799],"model_color":"#081522","cash_color":"#996732","usd_color":"#315c55","oy6_color":"#1d3f4e","oy12_color":"#224545"},{"model":[34,822,279,841],"cash":[561,824,676,840],"usd":[770,821,815,840],"oy6":[929,823,1029,839],"oy12":[1186,823,1264,839],"card":[8,805,1292,860],"model_color":"#081623","cash_color":"#9d6730","usd_color":"#355b4f","oy6_color":"#23404a","oy12_color":"#234444"}]};
 const NY_CAP=0.727;          // Inter: bosh harf balandligi / font-size
@@ -121,12 +121,12 @@ async function nyRenderPage(brand,rows,total,dateStr){
   const g1=c1.getContext('2d');
   g1.drawImage(bg,0,0,W,cut,0,0,W,cut);
   g1.drawImage(bg,0,FOOT_Y,W,H-FOOT_Y,0,cut,W,H-FOOT_Y);
-  // 2x natija
-  const cv=document.createElement('canvas');cv.width=W*2;cv.height=Hc*2;
+  // 3x natija (3900 px) — juda tiniq
+  const NY_S=3;const cv=document.createElement('canvas');cv.width=W*NY_S;cv.height=Hc*NY_S;
   const x=cv.getContext('2d');
   x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
-  x.drawImage(c1,0,0,W*2,Hc*2);
-  x.scale(2,2);x.textBaseline='alphabetic';
+  x.drawImage(c1,0,0,W*NY_S,Hc*NY_S);
+  x.scale(NY_S,NY_S);x.textBaseline='alphabetic';
   const tight=f=>-0.025*f;
   rows.forEach((r,i)=>{
     const R=T.rows[i];
@@ -179,7 +179,7 @@ async function nyRenderBrand(brand,jpeg){
   const pages=Math.ceil(rows.length/NY_PER_PAGE);
   for(let p=0;p<pages;p++){
     const cv=await nyRenderPage(brand,rows.slice(p*NY_PER_PAGE,(p+1)*NY_PER_PAGE),rows.length,dateStr);
-    const blob=await new Promise(r=>jpeg?cv.toBlob(r,'image/jpeg',0.93):cv.toBlob(r,'image/png'));
+    const blob=await new Promise(r=>jpeg?cv.toBlob(r,'image/jpeg',0.97):cv.toBlob(r,'image/png'));
     const suffix=pages>1?'_'+(p+1):'';
     out.push({name:brand+'_narxlar_'+dateStr+suffix+(jpeg?'.jpg':'.png'),blob});
   }
@@ -264,8 +264,8 @@ export async function nyGalRefresh() {
 
 
 /* ================= ODDIY DIZAYN (eski saytdagi rasm: oldingi saytda.webp) =================
-   Balandlik modellar soniga qarab — pastda bo'sh joy qolmaydi. Natija ~2600 px kenglikda. */
-const CL = { W: 1568, S: 2600 / 1568, HEAD: 160, LINE: 6, TH: 68, BR: 68, ROW: 72, FOOT: 78 };
+   Balandlik modellar soniga qarab — pastda bo'sh joy qolmaydi. Natija ~3900 px kenglikda. */
+const CL = { W: 1568, S: 3900 / 1568, HEAD: 160, LINE: 6, TH: 68, BR: 68, ROW: 72, FOOT: 78 };
 let clLogo = null;
 function clLoadLogo() {
   if (clLogo) return Promise.resolve(clLogo);
@@ -293,8 +293,10 @@ async function clRenderBrand(brand, jpeg) {
   const logo = await clLoadLogo();
   try { await Promise.all(["500", "600", "700", "800"].map(w => document.fonts.load(w + " 20px Inter"))); } catch (e) { }
   const yTh = CL.HEAD + CL.LINE, yBr = yTh + CL.TH, yRows = yBr + CL.BR, yFoot = yRows + rows.length * CL.ROW, H = yFoot + CL.FOOT;
-  const cv = document.createElement("canvas"); cv.width = Math.round(CL.W * CL.S); cv.height = Math.round(H * CL.S);
-  const x = cv.getContext("2d"); x.scale(CL.S, CL.S); x.textBaseline = "middle";
+  // Telegram: eni + bo'yi 10000 px dan oshmasin (ko'p modelli ro'yxatda masshtab biroz kamayadi)
+  const S = Math.min(CL.S, 9800 / (CL.W + H));
+  const cv = document.createElement("canvas"); cv.width = Math.round(CL.W * S); cv.height = Math.round(H * S);
+  const x = cv.getContext("2d"); x.scale(S, S); x.textBaseline = "middle";
   // sarlavha
   let g = x.createLinearGradient(0, 0, CL.W, 0);
   g.addColorStop(0, "#f8fbff"); g.addColorStop(.4, "#e3eefc"); g.addColorStop(.75, "#efe6fb"); g.addColorStop(1, "#fcefe4");
@@ -339,7 +341,7 @@ async function clRenderBrand(brand, jpeg) {
   clGrad(x, yFoot, H);
   x.fillStyle = "#e2e8f0"; x.font = "600 19px Inter, Arial, sans-serif"; clText(x, "Qarshi · t.me/ssmart_uz", 46, yFoot + CL.FOOT / 2, "left", 0);
   x.fillStyle = "#5eead4"; x.font = "800 19px Inter, Arial, sans-serif"; clText(x, "1 YIL KAFOLAT", 1519, yFoot + CL.FOOT / 2, "right", 3);
-  const blob = await new Promise(r => jpeg ? cv.toBlob(r, "image/jpeg", 0.93) : cv.toBlob(r, "image/png"));
+  const blob = await new Promise(r => jpeg ? cv.toBlob(r, "image/jpeg", 0.97) : cv.toBlob(r, "image/png"));
   return [{ name: brand + "_narxlar_" + dateStr + (jpeg ? ".jpg" : ".png"), blob }];
 }
 

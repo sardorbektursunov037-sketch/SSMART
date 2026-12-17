@@ -1,5 +1,5 @@
-import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, loadCache, fetchPrices, priceText, toast } from "/common.js?v=20261212e";
-import { nyGalInit, nyGalRefresh, nyDownload } from "/ny.js?v=20261212e";
+import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, loadCache, fetchPrices, priceText, toast } from "/common.js?v=20261217b";
+import { nyGalInit, nyGalRefresh, nyDownload } from "/ny.js?v=20261217b";
 
 let active = "ALL";
 const $ = id => document.getElementById(id);
@@ -74,8 +74,9 @@ async function refresh() {
   }
 }
 refresh();
-setInterval(() => { if (!document.hidden) refresh(); }, 60000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+function tickDate() { if (state.loaded) $("date").textContent = dateStr(); }
+setInterval(() => { tickDate(); if (!document.hidden) refresh(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { tickDate(); refresh(); } });
 
 $("q").addEventListener("input", render);
 

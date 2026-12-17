@@ -29,7 +29,8 @@ export function usdOf(price) { return state.kurs ? Math.round(price / state.kurs
 export function m6(price) { return price * state.k6 / 6; }
 export function m12(price) { return price * state.k12 / 12; }
 export function dateStr(ts) {
-  const d = ts ? new Date(ts) : new Date();
+  // Har doim bugungi sana (narx saqlangan kun emas) — har kuni o'zi yangilanadi
+  const d = new Date();
   return String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + d.getFullYear();
 }
 
