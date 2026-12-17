@@ -1,6 +1,6 @@
-import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, toast, fetchPrices, buildPayload } from "/common.js?v=20261217e";
+import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, toast, fetchPrices, buildPayload } from "/common.js?v=20261217f";
 
-import { nyRenderBrands } from "/ny.js?v=20261217e";
+import { nyRenderBrands, nyPrint } from "/ny.js?v=20261217f";
 
 const $ = id => document.getElementById(id);
 const CODE_KEY = "ssmart_admin_code";
@@ -178,6 +178,9 @@ $("saveBtn").addEventListener("click", async () => {
 });
 
 /* ---------- Telegram ---------- */
+// Printer: tanlangan dizaynda, faqat telefonlar (saqlanmagan o'zgarishlar ham chiqadi)
+$("printBtn").addEventListener("click", () => { if (state.loaded) nyPrint(); });
+
 $("sendBtn").addEventListener("click", async () => {
   const btn = $("sendBtn");
   if (btn.disabled) return;
