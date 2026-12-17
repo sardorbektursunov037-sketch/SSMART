@@ -1,6 +1,6 @@
-import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, toast, fetchPrices, buildPayload } from "/common.js?v=20261217c";
+import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, toast, fetchPrices, buildPayload } from "/common.js?v=20261217d";
 
-import { nyRenderBrands } from "/ny.js?v=20261217c";
+import { nyRenderBrands } from "/ny.js?v=20261217d";
 
 const $ = id => document.getElementById(id);
 const CODE_KEY = "ssmart_admin_code";

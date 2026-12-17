@@ -1,5 +1,5 @@
-import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, loadCache, fetchPrices, priceText, toast } from "/common.js?v=20261217c";
-import { nyGalInit, nyGalRefresh, nyDownload } from "/ny.js?v=20261217c";
+import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, loadCache, fetchPrices, priceText, toast } from "/common.js?v=20261217d";
+import { nyGalInit, nyGalRefresh, nyDownload } from "/ny.js?v=20261217d";
 
 let active = "ALL";
 const $ = id => document.getElementById(id);
@@ -89,7 +89,7 @@ $("copyBtn").addEventListener("click", async () => {
 
 $("pngBtn").addEventListener("click", () => {
   if (!state.loaded) return;
-  nyDownload(active === "ALL" ? visibleBrands() : [active]);
+  nyDownload(active === "ALL" ? "ALL" : [active]);
 });
 
 /* ---------- Admin: kod bilan kirish ---------- */
