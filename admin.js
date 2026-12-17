@@ -1,6 +1,6 @@
-import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, toast, fetchPrices, buildPayload } from "/common.js?v=20261217g";
+import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, toast, fetchPrices, buildPayload } from "/common.js?v=20261217h";
 
-import { nyRenderBrands, nyPrint } from "/ny.js?v=20261217g";
+import { nyRenderBrands, nyPrint } from "/ny.js?v=20261217h";
 
 const $ = id => document.getElementById(id);
 const CODE_KEY = "ssmart_admin_code";
@@ -41,8 +41,29 @@ async function loadPrices() {
     await fetchPrices();
     $("kurs").value = state.kurs; $("k6").value = state.k6; $("k12").value = state.k12;
     if (!$("saveState").classList.contains("bad")) setState("✓ Yuklandi", "ok");
+    addPending();
     renderAll();
   } catch (e) { setState("⚠ Narxlarni yuklab bo'lmadi", "bad"); }
+}
+
+/* Yangi modellar: ro'yxatda bo'lmasa narxi bo'sh holda qo'shiladi (narxni admin kiritadi).
+   Narx kiritilmaguncha saytda ko'rinmaydi. Saqlangandan keyin qayta qo'shilmaydi. */
+const PENDING_KEY = "ssmart_pending_20261217";
+const PENDING = {
+  SAMSUNG: ["Samsung Galaxy A07 4/128GB", "Samsung Galaxy A07S 4/128GB"],
+  APPLE: ["iPhone 17 Pro Max 256GB"],
+  XIAOMI: ["Redmi A7 Pro 4/128GB", "Redmi Note 17 Pro 8/256GB", "Redmi Note 17 Pro Max 8/256GB"],
+  POCO: ["Poco C85 8/256GB", "Poco C71 4/128GB"]
+};
+const normName = t => String(t).toLowerCase().replace(/sm-[a-z0-9]+(\/ds)?/g, "").replace(/xiaomi|gb|\s|\+/g, "").replace("8256", "8/256");
+function addPending() {
+  try { if (localStorage.getItem(PENDING_KEY) === "1") return; } catch (e) { }
+  let n = 0;
+  for (const [brand, models] of Object.entries(PENDING)) {
+    const have = new Set(state.data[brand].map(r => normName(r[0])));
+    models.forEach(m => { if (!have.has(normName(m))) { state.data[brand].push([m, 0, ""]); n++; } });
+  }
+  if (n) { markDirty(); setState("● " + n + " ta yangi model qo'shildi — narxini kiriting", "warn"); }
 }
 
 function setState(t, cls) { $("saveState").textContent = t; $("saveState").className = "pill " + (cls || ""); }
@@ -169,6 +190,7 @@ $("saveBtn").addEventListener("click", async () => {
     if (!r.ok || !out.ok) throw new Error(out.error || "HTTP " + r.status);
     state.ts = out.ts;
     dirty = false;
+    try { localStorage.setItem(PENDING_KEY, "1"); } catch (e) { }
     setState("✓ Saqlandi " + new Date().toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" }), "ok");
     toast("✓ Narxlar saqlandi"); renderAll();
   } catch (err) {
