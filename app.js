@@ -1,5 +1,5 @@
-import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, loadCache, fetchPrices, priceText, toast } from "/common.js?v=20261217f";
-import { nyDownload, nyPrint } from "/ny.js?v=20261217f";
+import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, loadCache, fetchPrices, priceText, toast } from "/common.js?v=20261217g";
+import { nyDownload, nyPrint } from "/ny.js?v=20261217g";
 
 let active = "ALL";
 const $ = id => document.getElementById(id);

@@ -1,6 +1,6 @@
 // Yangi yil dizayni (eski saytdagi ny-design.js — o'zgarishsiz ko'chirildi).
 // Fon: /ny-bg.png. Natija 3x (3900 px) — Telegram'da ham tiniq.
-import { state, BRANDS, fmt, m6, m12, el, toast } from "/common.js?v=20261217f";
+import { state, BRANDS, fmt, m6, m12, el, toast } from "/common.js?v=20261217g";
 
 /* ================= YANGI YIL DIZAYNI (narx rasmi) =================
    Fon: ny-bg.png (dizayndan matnlari o'chirilgan toza nusxa, 1300x924).
@@ -352,13 +352,15 @@ const AL_PHONES = ["SAMSUNG", "XIAOMI", "HONOR", "POCO", "APPLE"];
 const AL_THEME = {
   classic: {
     head: ["#0b3b30", "#0f5e4c", "#1e3a8a"], bar: ["#6366f1", "#14b8a6", "#a78bfa", "#f59e0b"],
-    title: "#ffffff", sub: "rgba(255,255,255,.75)", pill: "rgba(255,255,255,.12)", pillLine: "rgba(255,255,255,.85)", pillText: "#ffffff",
+    top: ["#f8fbff", "#e3eefc", "#efe6fb", "#fcefe4"], pill: "#d97706", topSub: "#64748b", flake: null,
+    title: "#ffffff",
     chBg: "#f1f5f9", link: "#1d4ed8", cash: "#b91c1c", ink: "#0f172a", alt: "#f6f8fb", line: "#e5e9f0", footAccent: "#5eead4", snow: false,
     brand: { SAMSUNG: ["#1d4ed8", "#e8f0fe"], XIAOMI: ["#c2410c", "#fdeee6"], HONOR: ["#0f766e", "#e3f4f1"], POCO: ["#7c3aed", "#f1eafe"], APPLE: ["#334155", "#eef1f5"] }
   },
   ny: {
     head: ["#0a1a33", "#123a5e", "#0d2f4a"], bar: ["#b8860b", "#f5d37a", "#d4a23c", "#f5d37a"],
-    title: "#f5d37a", sub: "rgba(255,244,226,.8)", pill: "#d4a23c", pillLine: "#f5d37a", pillText: "#fff8ea",
+    top: ["#f3f8ff", "#e4eefb", "#edf3fb", "#fbf3e2"], pill: "#c8952f", topSub: "#5b6b7f", flake: "96,140,200",
+    title: "#f5d37a",
     chBg: "#fbf6ec", link: "#9a6631", cash: "#9a5a1c", ink: "#071521", alt: "#fdfaf3", line: "#ece3d2", footAccent: "#f5d37a", snow: true,
     brand: { SAMSUNG: ["#1d4f4a", "#f3ecdd"], XIAOMI: ["#1d4f4a", "#f3ecdd"], HONOR: ["#1d4f4a", "#f3ecdd"], POCO: ["#1d4f4a", "#f3ecdd"], APPLE: ["#1d4f4a", "#f3ecdd"] }
   }
@@ -385,14 +387,22 @@ export async function renderAll(jpeg) {
   };
   const dateStr = nyDate();
   x.fillStyle = "#ffffff"; x.fillRect(0, 0, AL.W, H);
-  // sarlavha
-  grad(T.head, 0, AL.HEAD); snow(0, AL.HEAD - 5, 2027);
-  x.fillStyle = T.title; x.font = F(800, 44); clText(x, "SSMART", 34, 58, "left", 4);
-  x.fillStyle = T.sub; x.font = F(600, 17); clText(x, T.snow ? "YANGI YIL NARXLARI" : "TELEFON NARXLARI", 36, 98, "left", 4);
-  x.strokeStyle = T.pillLine; x.lineWidth = 2.5; x.fillStyle = T.pill;
-  x.beginPath(); x.roundRect(AL.W - 254, 26, 220, 50, 25); x.fill(); x.stroke();
-  x.fillStyle = T.pillText; x.font = F(800, 27); clText(x, dateStr, AL.W - 144, 52, "center", 1.5);
-  x.fillStyle = T.sub; x.font = F(600, 18); clText(x, "Qarshi · 1 Yil Kafolat · UZS", AL.W - 36, 103, "right", 1);
+  // sarlavha: saytdagidek och fon + SSMART asl logosi
+  grad(T.top, 0, AL.HEAD);
+  if (T.flake) {                                        // Yangi yil: och ko'k qor parchalari
+    const r = nyRng(2027);
+    for (let k = 0; k < 16; k++) {
+      const fx = 300 + r() * (AL.W - 720), fy = 14 + r() * (AL.HEAD - 34), fs = [6, 8, 10, 13][Math.floor(r() * 4)];
+      x.strokeStyle = "rgba(" + T.flake + "," + (.25 + r() * .3) + ")"; x.lineWidth = 1.3; x.lineCap = "round";
+      for (let i = 0; i < 6; i++) { const an = i * Math.PI / 3; x.beginPath(); x.moveTo(fx, fy); x.lineTo(fx + fs * Math.cos(an), fy + fs * Math.sin(an)); x.stroke(); }
+    }
+  }
+  const logo = await clLoadLogo();
+  if (logo) { const lh = 84, lw = lh * logo.naturalWidth / logo.naturalHeight; x.drawImage(logo, 30, (AL.HEAD - 5 - lh) / 2, lw, lh); }
+  else { x.fillStyle = "#334155"; x.font = F(800, 44); clText(x, "SSMART", 34, 62, "left", 4); }
+  x.fillStyle = T.pill; x.beginPath(); x.roundRect(AL.W - 254, 24, 220, 50, 25); x.fill();
+  x.fillStyle = "#ffffff"; x.font = F(800, 27); clText(x, dateStr, AL.W - 144, 50, "center", 1.5);
+  x.fillStyle = T.topSub; x.font = F(600, 17); clText(x, "✓ QARSHI · 1 YIL KAFOLAT · UZS", AL.W - 36, 100, "right", 3);
   grad(T.bar, AL.HEAD - 5, AL.HEAD);
   // kanal qatori
   x.fillStyle = T.chBg; x.fillRect(0, yCh, AL.W, AL.CH);
