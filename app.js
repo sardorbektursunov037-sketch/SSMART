@@ -1,5 +1,5 @@
-import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, loadCache, fetchPrices, priceText, toast } from "/common.js?v=20261217d";
-import { nyGalInit, nyGalRefresh, nyDownload } from "/ny.js?v=20261217d";
+import { state, BRANDS, BRAND_LABEL, fmt, usdOf, m6, m12, dateStr, el, loadCache, fetchPrices, priceText, toast } from "/common.js?v=20261217e";
+import { nyDownload, nyPrint } from "/ny.js?v=20261217e";
 
 let active = "ALL";
 const $ = id => document.getElementById(id);
@@ -59,14 +59,13 @@ function render() {
 function setStatus(t, cls) { $("status").textContent = t; $("status").className = "pill " + (cls || ""); }
 
 // 1) Oxirgi saqlangan narxlar darhol (ikkinchi kirishdan boshlab)
-nyGalInit($("tabs"));
-if (loadCache()) { render(); nyGalRefresh(); setStatus("⟳ yangilanmoqda…"); }
+if (loadCache()) { render(); setStatus("⟳ yangilanmoqda…"); }
 
 // 2) Yangi narxlarni olish (~3 KB) va har daqiqada tekshirish
 async function refresh() {
   try {
     const changed = await fetchPrices();
-    if (changed) { render(); nyGalRefresh(); }
+    if (changed) render();
     setStatus("✓ yangi", "ok");
   } catch (e) {
     setStatus(state.loaded ? "⚠ oflayn (oxirgi saqlangan)" : "⚠ ulanmadi", "bad");
@@ -86,6 +85,9 @@ $("copyBtn").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(priceText(brands)); toast("✓ Nusxalandi"); }
   catch (e) { toast("Nusxalab bo'lmadi"); }
 });
+
+// Printer: admin tanlagan dizaynda, faqat telefonlar, bitta varaq
+$("printBtn").addEventListener("click", () => { if (state.loaded) nyPrint(); });
 
 $("pngBtn").addEventListener("click", () => {
   if (!state.loaded) return;

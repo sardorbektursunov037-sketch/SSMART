@@ -1,6 +1,6 @@
 // Yangi yil dizayni (eski saytdagi ny-design.js — o'zgarishsiz ko'chirildi).
 // Fon: /ny-bg.png. Natija 3x (3900 px) — Telegram'da ham tiniq.
-import { state, BRANDS, fmt, m6, m12, el, toast } from "/common.js?v=20261217d";
+import { state, BRANDS, fmt, m6, m12, el, toast } from "/common.js?v=20261217e";
 
 /* ================= YANGI YIL DIZAYNI (narx rasmi) =================
    Fon: ny-bg.png (dizayndan matnlari o'chirilgan toza nusxa, 1300x924).
@@ -346,12 +346,26 @@ function galTitle() { return "📋 Narxlar rasmi"; }
 function setGalTitle() { const t = document.getElementById("nygTitle"); if (t) t.textContent = galTitle(); }
 
 /* ================= HAMMASI BITTA RASMDA (do'kondagi varaq: preview.webp) =================
-   Barcha brendlar bitta varaqda: sarlavha + sana, kanal qatori, ustunlar, ▶ BREND bo'limlari. */
+   Faqat telefonlar, bitta varaqda. Dizayn admin tanlovidan: "classic" (Oddiy) yoki "ny" (Yangi yil). */
 const AL = { W: 1200, HEAD: 132, CH: 46, TH: 50, BR: 40, ROW: 42, FOOT: 46 };
-const AL_COLOR = { SAMSUNG: ["#1d4ed8", "#e8f0fe"], XIAOMI: ["#c2410c", "#fdeee6"], HONOR: ["#0f766e", "#e3f4f1"],
-  POCO: ["#7c3aed", "#f1eafe"], APPLE: ["#334155", "#eef1f5"], NOUTBUK: ["#b45309", "#fdf3e3"], PLANSHET: ["#be185d", "#fce8f1"] };
+const AL_PHONES = ["SAMSUNG", "XIAOMI", "HONOR", "POCO", "APPLE"];
+const AL_THEME = {
+  classic: {
+    head: ["#0b3b30", "#0f5e4c", "#1e3a8a"], bar: ["#6366f1", "#14b8a6", "#a78bfa", "#f59e0b"],
+    title: "#ffffff", sub: "rgba(255,255,255,.75)", pill: "rgba(255,255,255,.12)", pillLine: "rgba(255,255,255,.85)", pillText: "#ffffff",
+    chBg: "#f1f5f9", link: "#1d4ed8", cash: "#b91c1c", ink: "#0f172a", alt: "#f6f8fb", line: "#e5e9f0", footAccent: "#5eead4", snow: false,
+    brand: { SAMSUNG: ["#1d4ed8", "#e8f0fe"], XIAOMI: ["#c2410c", "#fdeee6"], HONOR: ["#0f766e", "#e3f4f1"], POCO: ["#7c3aed", "#f1eafe"], APPLE: ["#334155", "#eef1f5"] }
+  },
+  ny: {
+    head: ["#0a1a33", "#123a5e", "#0d2f4a"], bar: ["#b8860b", "#f5d37a", "#d4a23c", "#f5d37a"],
+    title: "#f5d37a", sub: "rgba(255,244,226,.8)", pill: "#d4a23c", pillLine: "#f5d37a", pillText: "#fff8ea",
+    chBg: "#fbf6ec", link: "#9a6631", cash: "#9a5a1c", ink: "#071521", alt: "#fdfaf3", line: "#ece3d2", footAccent: "#f5d37a", snow: true,
+    brand: { SAMSUNG: ["#1d4f4a", "#f3ecdd"], XIAOMI: ["#1d4f4a", "#f3ecdd"], HONOR: ["#1d4f4a", "#f3ecdd"], POCO: ["#1d4f4a", "#f3ecdd"], APPLE: ["#1d4f4a", "#f3ecdd"] }
+  }
+};
 export async function renderAll(jpeg) {
-  const groups = BRANDS.map(b => [b, state.data[b].filter(r => (+r[1] || 0) >= 10000)]).filter(g => g[1].length);
+  const T = AL_THEME[state.design === "classic" ? "classic" : "ny"];
+  const groups = AL_PHONES.map(b => [b, state.data[b].filter(r => (+r[1] || 0) >= 10000)]).filter(g => g[1].length);
   if (!groups.length) return [];
   try { await Promise.all(["500", "600", "700", "800"].map(w => document.fonts.load(w + " 20px Inter"))); } catch (e) { }
   const nRows = groups.reduce((s, g) => s + g[1].length, 0);
@@ -361,69 +375,89 @@ export async function renderAll(jpeg) {
   const cv = document.createElement("canvas"); cv.width = Math.round(AL.W * S); cv.height = Math.round(H * S);
   const x = cv.getContext("2d"); x.scale(S, S); x.textBaseline = "middle";
   const F = (w, s) => w + " " + s + "px Inter, 'Segoe UI', Arial, sans-serif";
+  const grad = (cols, y0, y1) => { const g = x.createLinearGradient(0, 0, AL.W, 0); cols.forEach((c, i) => g.addColorStop(i / (cols.length - 1), c)); x.fillStyle = g; x.fillRect(0, y0, AL.W, y1 - y0); };
+  const snow = (y0, y1, seed) => {
+    if (!T.snow) return; const r = nyRng(seed);
+    x.save(); x.beginPath(); x.rect(0, y0, AL.W, y1 - y0); x.clip();
+    for (let k = 0; k < 14; k++) nyFlake(x, 300 + r() * (AL.W - 620), y0 + 10 + r() * (y1 - y0 - 20), [5, 7, 9, 12][Math.floor(r() * 4)], .25 + r() * .3, 1);
+    for (let k = 0; k < 60; k++) { x.fillStyle = "rgba(255,255,255," + (.2 + r() * .45) + ")"; x.beginPath(); x.arc(r() * AL.W, y0 + r() * (y1 - y0), [1, 1.5, 2][Math.floor(r() * 3)], 0, Math.PI * 2); x.fill(); }
+    x.restore();
+  };
   const dateStr = nyDate();
   x.fillStyle = "#ffffff"; x.fillRect(0, 0, AL.W, H);
   // sarlavha
-  let g = x.createLinearGradient(0, 0, AL.W, 0);
-  g.addColorStop(0, "#0b3b30"); g.addColorStop(.5, "#0f5e4c"); g.addColorStop(1, "#1e3a8a");
-  x.fillStyle = g; x.fillRect(0, 0, AL.W, AL.HEAD);
-  x.fillStyle = "#ffffff"; x.font = F(800, 44); clText(x, "SSMART", 34, 58, "left", 4);
-  x.fillStyle = "rgba(255,255,255,.75)"; x.font = F(600, 17); clText(x, "TELEFON NARXLARI", 36, 98, "left", 4);
-  x.strokeStyle = "rgba(255,255,255,.85)"; x.lineWidth = 2.5; x.fillStyle = "rgba(255,255,255,.12)";
+  grad(T.head, 0, AL.HEAD); snow(0, AL.HEAD - 5, 2027);
+  x.fillStyle = T.title; x.font = F(800, 44); clText(x, "SSMART", 34, 58, "left", 4);
+  x.fillStyle = T.sub; x.font = F(600, 17); clText(x, T.snow ? "YANGI YIL NARXLARI" : "TELEFON NARXLARI", 36, 98, "left", 4);
+  x.strokeStyle = T.pillLine; x.lineWidth = 2.5; x.fillStyle = T.pill;
   x.beginPath(); x.roundRect(AL.W - 254, 26, 220, 50, 25); x.fill(); x.stroke();
-  x.fillStyle = "#ffffff"; x.font = F(800, 27); clText(x, dateStr, AL.W - 144, 52, "center", 1.5);
-  x.fillStyle = "#e2e8f0"; x.font = F(600, 18); clText(x, "Qarshi · 1 Yil Kafolat · UZS", AL.W - 36, 103, "right", 1);
-  g = x.createLinearGradient(0, 0, AL.W, 0);
-  g.addColorStop(0, "#6366f1"); g.addColorStop(.35, "#14b8a6"); g.addColorStop(.7, "#a78bfa"); g.addColorStop(1, "#f59e0b");
-  x.fillStyle = g; x.fillRect(0, AL.HEAD - 5, AL.W, 5);
+  x.fillStyle = T.pillText; x.font = F(800, 27); clText(x, dateStr, AL.W - 144, 52, "center", 1.5);
+  x.fillStyle = T.sub; x.font = F(600, 18); clText(x, "Qarshi · 1 Yil Kafolat · UZS", AL.W - 36, 103, "right", 1);
+  grad(T.bar, AL.HEAD - 5, AL.HEAD);
   // kanal qatori
-  x.fillStyle = "#f1f5f9"; x.fillRect(0, yCh, AL.W, AL.CH);
-  x.font = F(500, 19); x.fillStyle = "#475569"; clText(x, "Kanal:", 34, yCh + AL.CH / 2, "left", 0);
+  x.fillStyle = T.chBg; x.fillRect(0, yCh, AL.W, AL.CH);
+  const cy0 = yCh + AL.CH / 2;
+  x.font = F(500, 19); x.fillStyle = "#475569"; clText(x, "Kanal:", 34, cy0, "left", 0);
   let cx = 34 + x.measureText("Kanal: ").width;
-  x.font = F(700, 19); x.fillStyle = "#1d4ed8"; clText(x, "@ssmart_uz", cx, yCh + AL.CH / 2, "left", 0);
+  x.font = F(700, 19); x.fillStyle = T.link; clText(x, "@ssmart_uz", cx, cy0, "left", 0);
   cx += x.measureText("@ssmart_uz ").width;
-  x.font = F(500, 19); x.fillStyle = "#475569"; clText(x, "— aksiyalar va yangiliklar", cx, yCh + AL.CH / 2, "left", 0);
+  x.font = F(500, 19); x.fillStyle = "#475569"; clText(x, "— aksiyalar va yangiliklar", cx, cy0, "left", 0);
   // ustun nomlari
   const C = { model: 30, cash: 612, dol: 626, usd: 768, m6: 968, m12: 1172 };
-  clGrad2(x, yTh, yBody);
-  const ty = yTh + AL.TH / 2; x.font = F(800, 17); x.fillStyle = "#ffffff";
+  grad(T.head, yTh, yBody);
+  const ty = yTh + AL.TH / 2; x.font = F(800, 17); x.fillStyle = T.snow ? T.title : "#ffffff";
   clText(x, "MODEL", C.model, ty, "left", 2.5); clText(x, "NAQT NARXI", C.cash, ty, "right", 2.5);
   clText(x, "USD", C.usd, ty, "right", 2.5); clText(x, "6 OYLIK / OY", C.m6, ty, "right", 2);
   clText(x, "12 OYLIK / OY", C.m12, ty, "right", 2);
   // brendlar
   let y = yBody;
   groups.forEach(([brand, rows]) => {
-    const [col, bg] = AL_COLOR[brand] || ["#334155", "#eef1f5"];
-    const noUsd = (brand === "NOUTBUK" || brand === "PLANSHET");
+    const [col, bg] = T.brand[brand];
     x.fillStyle = bg; x.fillRect(0, y, AL.W, AL.BR);
     x.fillStyle = col; x.fillRect(0, y, 5, AL.BR);
     x.font = F(800, 19); clText(x, "▶ " + brand, 30, y + AL.BR / 2 + 1, "left", 3);
     y += AL.BR;
     rows.forEach((r, i) => {
       const cy = y + AL.ROW / 2 + 1, price = +r[1], name = String(r[0]).trim();
-      x.fillStyle = i % 2 ? "#f6f8fb" : "#ffffff"; x.fillRect(0, y, AL.W, AL.ROW);
-      x.fillStyle = "#e5e9f0"; x.fillRect(0, y + AL.ROW - 1, AL.W, 1);
-      x.fillStyle = "#0f172a"; clFit(x, name, 600, 21, C.cash - 150 - C.model); clText(x, name, C.model, cy, "left", 0);
-      x.fillStyle = "#b91c1c"; x.font = F(700, 23); clText(x, fmt(price), C.cash, cy, "right", 0);
-      if (!noUsd) {
-        const u = parseInt(String(r[2] || "").replace(/\D/g, "")) || Math.round(price / state.kurs);
-        x.fillStyle = "#0f172a"; x.font = F(700, 20); clText(x, "$", C.dol, cy, "left", 0);
-        x.font = F(600, 21); clText(x, String(u), C.usd, cy, "right", 0);
-      }
-      x.fillStyle = "#0f172a"; x.font = F(600, 21); clText(x, fmt(m6(price)), C.m6, cy, "right", 0);
+      x.fillStyle = i % 2 ? T.alt : "#ffffff"; x.fillRect(0, y, AL.W, AL.ROW);
+      x.fillStyle = T.line; x.fillRect(0, y + AL.ROW - 1, AL.W, 1);
+      x.fillStyle = T.ink; clFit(x, name, 600, 21, C.cash - 150 - C.model); clText(x, name, C.model, cy, "left", 0);
+      x.fillStyle = T.cash; x.font = F(700, 23); clText(x, fmt(price), C.cash, cy, "right", 0);
+      const u = parseInt(String(r[2] || "").replace(/\D/g, "")) || Math.round(price / state.kurs);
+      x.fillStyle = T.ink; x.font = F(700, 20); clText(x, "$", C.dol, cy, "left", 0);
+      x.font = F(600, 21); clText(x, String(u), C.usd, cy, "right", 0);
+      x.font = F(600, 21); clText(x, fmt(m6(price)), C.m6, cy, "right", 0);
       x.font = F(700, 21); clText(x, fmt(m12(price)), C.m12, cy, "right", 0);
       y += AL.ROW;
     });
   });
   // pastki yo'lak
-  clGrad2(x, y, H);
+  grad(T.head, y, H); snow(y, H, 2028);
   x.fillStyle = "#e2e8f0"; x.font = F(600, 17); clText(x, "Qarshi · t.me/ssmart_uz", 34, y + AL.FOOT / 2, "left", 0);
-  x.fillStyle = "#5eead4"; x.font = F(800, 17); clText(x, "1 YIL KAFOLAT", AL.W - 34, y + AL.FOOT / 2, "right", 3);
+  x.fillStyle = T.footAccent; x.font = F(800, 17); clText(x, "1 YIL KAFOLAT", AL.W - 34, y + AL.FOOT / 2, "right", 3);
   const blob = await new Promise(r => jpeg ? cv.toBlob(r, "image/jpeg", 0.97) : cv.toBlob(r, "image/png"));
   return [{ name: "SSMART_narxlar_" + dateStr + (jpeg ? ".jpg" : ".png"), blob }];
 }
-function clGrad2(x, y0, y1) {
-  const g = x.createLinearGradient(0, 0, AL.W, 0);
-  g.addColorStop(0, "#0b3b30"); g.addColorStop(.45, "#0f5e4c"); g.addColorStop(1, "#1e3a8a");
-  x.fillStyle = g; x.fillRect(0, y0, AL.W, y1 - y0);
+
+/* ---- Printer: umumiy varaqni A4 qog'ozga chiqarish ---- */
+export async function nyPrint() {
+  try {
+    toast("⏳ Tayyorlanmoqda…");
+    const [im] = await renderAll();
+    if (!im) { toast("⚠ Ro'yxat bo'sh"); return; }
+    const url = URL.createObjectURL(im.blob);
+    const fr = document.createElement("iframe");
+    fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    document.body.append(fr);
+    const d = fr.contentDocument;
+    d.open();
+    d.write('<!DOCTYPE html><html><head><title>' + im.name + '</title><style>@page{size:A4 portrait;margin:6mm}html,body{margin:0;height:100%}' +
+      'body{display:flex;align-items:flex-start;justify-content:center}img{max-width:100%;max-height:100%;object-fit:contain}</style></head>' +
+      '<body><img src="' + url + '"></body></html>');
+    d.close();
+    const img = d.querySelector("img");
+    await (img.complete ? Promise.resolve() : new Promise(r => { img.onload = r; img.onerror = r; }));
+    fr.contentWindow.focus(); fr.contentWindow.print();
+    setTimeout(() => { fr.remove(); URL.revokeObjectURL(url); }, 60000);
+  } catch (e) { console.error(e); toast("✕ Printer: " + (e.message || "xatolik")); }
 }
