@@ -1,6 +1,6 @@
 // Yangi yil dizayni (eski saytdagi ny-design.js — o'zgarishsiz ko'chirildi).
 // Fon: /ny-bg.png. Natija 3x (3900 px) — Telegram'da ham tiniq.
-import { state, BRANDS, fmt, m6, m12, el, toast } from "/common.js?v=20261217b";
+import { state, BRANDS, fmt, m6, m12, el, toast } from "/common.js?v=20261217c";
 
 /* ================= YANGI YIL DIZAYNI (narx rasmi) =================
    Fon: ny-bg.png (dizayndan matnlari o'chirilgan toza nusxa, 1300x924).
@@ -219,22 +219,15 @@ export function nyGalInit(beforeEl) {
   if (document.getElementById("nyGallery")) return;
   const list = el("div", { class: "nyg-list", id: "nygList" });
   const msg = el("div", { class: "nyg-msg", id: "nygMsg" }, "⏳ Tayyorlanmoqda...");
-  const toggle = el("button", { type: "button", class: "b-ghost", id: "nygToggle", onclick: () => setClosed(!box.classList.contains("closed")) }, "Yashirish");
   const box = el("div", { id: "nyGallery" },
     el("div", { class: "nyg-head" }, el("span", { id: "nygTitle" }, galTitle()), el("span", { class: "sp" }),
-      el("button", { type: "button", class: "b-gold", onclick: () => nyDownload(BRANDS) }, "⬇ Hammasini yuklab olish"),
-      toggle),
+      el("button", { type: "button", class: "b-gold", onclick: () => nyDownload(BRANDS) }, "⬇ Hammasini yuklab olish")),
     msg, list);
   beforeEl.parentNode.insertBefore(box, beforeEl);
   const zoom = el("div", { id: "nyZoom", onclick: () => zoom.style.display = "none" }, el("img", { alt: "" }));
   document.body.append(zoom);
-  function setClosed(c) {
-    box.classList.toggle("closed", c);
-    toggle.textContent = c ? "Ko‘rsatish" : "Yashirish";
-    try { localStorage.setItem(NY_GAL_LS, c ? "1" : "0"); } catch (e) { }
-    if (!c) nyGalRefresh();
-  }
-  try { if (localStorage.getItem(NY_GAL_LS) === "1") setClosed(true); } catch (e) { }
+  // Bo'lim doim ochiq (yashirish tugmasi yo'q); eski "yopiq" eslatmasini o'chiramiz
+  try { localStorage.removeItem(NY_GAL_LS); } catch (e) { }
 }
 
 export async function nyGalRefresh() {
